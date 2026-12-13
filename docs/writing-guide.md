@@ -193,7 +193,7 @@ Skip the visual rather than add a decorative one.
 
 - *Say* is 60 to 150 words of natural speech. It adds the reasoning that the slide leaves out and does not read the bullets aloud.
 - *Ask* gives the question, the answer people usually offer first, and how long to wait.
-- *Show* lists exact actions and what to look at: "Set outstanding reads to 1, press Run, point at the grey gaps."
+- *Show* lists exact actions and what to look at: "Set outstanding reads to 1, press Run, point at the grey gaps." For a simulator, start with "In the window the audience sees".
 - *Watch for* names one specific misunderstanding and the sentence that clears it up.
 
 **FAQ.** Write the questions a sceptical colleague would ask, in their words: "Why can't we just raise the bandwidth setting?" Lead with the direct answer in two or three sentences, then give the depth. Include at least one question about cost or alternatives and one about limits. If the sources can't answer it, say so and name the document or test that could.

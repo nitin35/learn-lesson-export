@@ -139,9 +139,16 @@ A light topic may need only two of these. Asking the room to predict before a de
 
 | File | Contents |
 | --- | --- |
-| HTML deck | One offline file with live simulators and a separate presenter window showing notes, next slide and timer |
+| HTML deck | One offline file with live simulators and a separate presenter window showing the current and next slide, notes and timer |
 | PowerPoint deck | Editable text, tables and charts, with notes in the notes pane. Simulators become a still picture plus steps. FAQ answers sit on hidden slides at the end. Uses your template if you chose one. |
 | Presenter pack | Run sheet, all notes, FAQ and the pre-talk checklist, as HTML and Markdown |
+
+**Simulators on slides.** Most of the lesson's simulators are too tall for a slide. Shrunk to fit, the text in 10 of the 12 would be under 8 pixels high. So:
+
+- The slide shows a picture of the simulator's main figure, large enough to read. In PowerPoint that picture is all there is, with the steps in the notes.
+- In the HTML deck, clicking the picture opens the live simulator over the whole window at full size, with scrolling. Closing it returns to the slide.
+- You choose the moment the picture shows. While reviewing the deck, run the simulator to the state you want and press "Use this view". Some simulators are empty until you run them.
+- Work the simulator in the window the audience sees. The presenter window runs its own separate copy, so clicks there don't show on the projector. The notes say so on these slides.
 
 **Using your own PowerPoint template.** The deck takes the template's slide size, fonts, colours, logo and background. Any slides and notes already in the template are removed.
 
@@ -235,20 +242,29 @@ Libraries, bundled into the plugin:
 
 **Storage.** The plugin keeps each export's sources (selection, fact sheets, outline, text) in its own data folder. Finished files are rendered when you save them and go where you choose. Keeping them out of the data folder stops every automatic LearnHarness backup from carrying copies of your decks. The one exception is your last-used template, which is kept so you don't have to find it again.
 
-### To prove before building on it
+### Technical tests
 
-1. **Presenter window from a plain file.** The reveal.js documentation says it needs a web server. The 6.0.2 code has handling for files opened directly. I have read that code but not run it.
-2. **Still pictures of simulators.** LearnHarness runs simulators in a locked-down frame, so the picture has to be taken from inside it. If that fails, you get a placeholder to paste a screenshot into.
-3. **Notes formatting in PowerPoint.** I tested this: PptxGenJS writes multi-paragraph notes as one run-on paragraph. The six-part notes need a small fix to the file after it is written. The fix worked in the template test below.
-4. **Your real template.** A prototype moved a four-slide test deck into two sample templates. Titles and bullets took on the template's fonts and colours, and the timeline, chart data, notes and hidden slide were all carried over. In one template a fixed shape sat on top of our picture, so the plugin must detect those and keep clear. Not tested yet: opening the result in PowerPoint (it isn't installed on this Mac), `.potx` files, and a real company template.
-5. **Your real workspace agent.** I tested helper agents with a stand-in plugin on scratch data. The export side found both kinds of tool: one that answers at once, and one that runs in the background. A model task inside our plugin called the background one and used its answer. No chat was created or woken. Your own plugin still has to be tried on your work machine. It could fail if its agent needs to know which lesson it was called from. The export never passes a real lesson, because the answer would then be delivered into that lesson and wake the teacher.
+Run on 2026-12-13. Details are in [research.md](research.md#technical-tests), and the working code is in `prototypes/`.
+
+**Passed:**
+
+1. **Presenter window from a plain file.** A single-file deck opened from disk in Chrome. Notes, timer and slides stayed in step in both directions, with no web requests.
+2. **Still pictures of simulators.** Pictures taken from inside the locked-down frame matched the real rendering for all 12 AXI/NoC simulators, before and after using their controls.
+3. **Notes formatting in PowerPoint.** Notes now come out as separate paragraphs with bold section names. The file passes a strict validator.
+
+**Still to do, with your help:**
+
+1. **Your real template.** A prototype moved a four-slide test deck into two sample templates. Titles and bullets took on the template's fonts and colours, and the timeline, chart data, notes and hidden slide were all carried over, and both files pass the validator. In one template a fixed shape sat on top of our picture, so the plugin must detect those and keep clear. Not tested yet: opening the result in PowerPoint (it isn't installed on this Mac), `.potx` files, and a real company template.
+2. **Your real workspace agent.** I tested helper agents with a stand-in plugin on scratch data. The export side found both kinds of tool: one that answers at once, and one that runs in the background. A model task inside our plugin called the background one and used its answer. No chat was created or woken. Your own plugin still has to be tried on your work machine. It could fail if its agent needs to know which lesson it was called from. The export never passes a real lesson, because the answer would then be delivered into that lesson and wake the teacher.
 
 ## 8. Scope and order of work
 
-1. **Prove the five points above.** The fourth needs a copy of your template and a machine with PowerPoint. The fifth needs a small test plugin installed beside your workspace plugin.
-2. **Refresher.** Picker, fact sheets, helper agents, outline approval, writing, checks, in-app reading, HTML and Markdown.
-3. **HTML presentation.** Deck, notes, FAQ, presenter pack.
-4. **PowerPoint.** The same deck content through a second renderer, first with the built-in theme and then with your template.
+These are stages of building the plugin. Every refresher and deck is written by the plugin's own agent, inside LearnHarness, after you install it.
+
+1. **Technical tests.** Three of five are done. The template test needs a copy of your template and a machine with PowerPoint. The workspace agent test needs a small test plugin installed beside your workspace plugin. Neither blocks the refresher.
+2. **Refresher feature.** Picker, fact sheets, helper agents, outline approval, writing, checks, in-app reading, HTML and Markdown.
+3. **HTML presentation feature.** Deck, notes, FAQ, presenter pack.
+4. **PowerPoint feature.** The same deck content through a second renderer, first with the built-in theme and then with your template.
 
 Not in version 1: LearnHarness's own subagents, web re-checking of facts, opening your code base without a helper agent, building new simulators, PDF files (the browser's print command covers it), voice narration, picking knowledge graph facts, and practice sessions as a source.
 

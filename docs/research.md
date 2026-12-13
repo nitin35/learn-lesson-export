@@ -85,3 +85,18 @@ Read from the LearnHarness 0.8.0 source and tested on scratch data on 2026-12-13
 | A model task in our plugin using the other plugin's subagent | Works, called through a wrapper tool that waits for the answer. |
 | When the subagent fails | Its error text comes back like an answer, so the export can note it and move on. |
 | Built-in research, demo, visual and PDF subagents | Not in that list. They are built separately for each teacher turn, and I found no safe way to start them from a plugin. |
+
+## Technical tests
+
+Run on 2026-12-13 in headless Chrome 158 on scratch copies. Not yet tried in LearnHarness's own window (Electron), Safari, Firefox or PowerPoint.
+
+| Test | Result |
+| --- | --- |
+| reveal.js 6.0.2 deck in one file, opened from disk | Works. The file was about 800 KB with one simulator. The presenter window opened with S, and moving in either window moved the other. No web requests, no errors. |
+| Slide keys after clicking inside a simulator | **Failed at first.** The simulator takes the keyboard, so Page Up and Page Down stop moving the slides. Fixed by a small script in each simulator that passes those keys on. Arrows and Space stay with the simulator, because sliders and buttons use them. |
+| Simulator state across windows | Separate. The audience window and both presenter panes each run their own copy, with different random values. |
+| Picture of a simulator from inside its frame | Works for all 12, at the start and after changing sliders, menus and steps. At most 1.25% of pixels differed noticeably, and the worst cases looked the same side by side. One was still running between the two shots. Each took under 0.15 seconds. |
+| Fit on a slide | Poor. At slide width the 12 are 708 to 1,816 pixels tall. Scaled into 560 pixels, 13-pixel text ends up between 4 and 10 pixels. |
+| Picture of the main figure only | Good for most. The largest canvas or SVG is cropped out. One simulator has no single drawing, so it falls back to the whole picture. Two look nearly empty until they are run. |
+| Notes in PowerPoint | Works after rewriting the notes part of the file. Checked by reading it back with python-pptx: 12 paragraphs where there was 1. |
+| File validity | The notes file and both template files pass the validator from the pptx skill, which looks for faults that PowerPoint refuses. It isn't proof that PowerPoint opens them. It flagged folder entries in the ZIP, which can break opening from cloud storage, so they are now removed. |

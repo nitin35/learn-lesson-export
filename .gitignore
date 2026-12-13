@@ -3,3 +3,6 @@ node_modules/
 
 # Plugin records and exports are personal learning data. Never commit them.
 /data/
+
+# Generated files for checking by hand in PowerPoint.
+/prototypes/powerpoint-check/
