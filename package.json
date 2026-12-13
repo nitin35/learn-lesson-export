@@ -1,0 +1,13 @@
+{
+  "name": "lesson-export",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LearnHarness plugin that turns past lessons into refreshers.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2"
+  }
+}

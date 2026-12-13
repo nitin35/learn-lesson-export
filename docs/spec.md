@@ -1,6 +1,6 @@
 # Lesson Export: specification
 
-Status: third draft, 2026-12-13, with your feedback so far. No code exists yet.
+Status: third draft, 2026-12-13, with your feedback so far. Version 0.1 of the plugin is built and covers the writing part of stage 2 in [section 8](#8-scope-and-order-of-work).
 
 Lesson Export is a LearnHarness plugin. You pick topics from your past lessons, choose an output, and it writes one of two things:
 
@@ -263,6 +263,9 @@ These are stages of building the plugin. Every refresher and deck is written by 
 
 1. **Technical tests.** Three of five are done. The template test needs a copy of your template and a machine with PowerPoint. The workspace agent test needs a small test plugin installed beside your workspace plugin. Neither blocks the refresher.
 2. **Refresher feature.** Picker, fact sheets, helper agents, outline approval, writing, checks, in-app reading, HTML and Markdown.
+   - *Version 0.1, built:* everything up to in-app reading. It writes the first chapter after you approve the outline, and each later one when you ask, so the writing can be judged early and cheaply.
+   - *Still missing:* HTML and Markdown files, the lesson's simulators inside chapters, the small picture on concept cards, and helper agents for the fact checker. An opening and a closing page are part of the first chapter and the "Still to verify" list for now.
+   - *Not tried yet:* a real model. All tests so far used a stand-in that plays back fixed answers.
 3. **HTML presentation feature.** Deck, notes, FAQ, presenter pack.
 4. **PowerPoint feature.** The same deck content through a second renderer, first with the built-in theme and then with your template.
 

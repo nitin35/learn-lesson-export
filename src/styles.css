@@ -1,0 +1,86 @@
+.le-root { --le-line: var(--border, #8884); --le-dim: var(--muted-foreground, #888); --le-on: #3b82c4; --le-new: #d97a2b; --le-bad: #c2504f; width: 100%; max-width: 740px; margin: 0 auto; padding: 24px 24px 96px; color: var(--foreground, inherit); font-size: 14px; line-height: 1.55; }
+.le-root [hidden] { display: none !important; }
+.le-root h1 { margin: 12px 0 4px; font-size: 24px; font-weight: 650; line-height: 1.25; text-wrap: balance; }
+.le-root h2 { margin: 28px 0 8px; font-size: 15px; font-weight: 600; }
+.le-root p { margin: 0 0 8px; }
+.le-root ul { margin: 0 0 8px; padding-left: 20px; list-style: disc; }
+.le-root li { margin-bottom: 4px; }
+.le-root .le-muted { color: var(--le-dim); font-size: 13px; }
+.le-root .le-label { color: var(--le-dim); font-size: 12px; font-weight: 600; }
+.le-root .le-error { color: var(--destructive, #dc5555); white-space: pre-wrap; overflow-wrap: anywhere; }
+.le-root .le-error:empty { display: none; }
+.le-root .le-link { padding: 0; border: 0; background: none; color: var(--le-dim); font: inherit; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.le-root .le-link:hover { color: inherit; }
+.le-root .le-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.le-root .le-ask { margin-top: 8px; }
+.le-root .le-grow { flex: 1 1 260px; min-width: 0; }
+.le-root .le-footer { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 28px; }
+.le-root .le-footer p { margin: 0; }
+
+.le-root .le-list:not(:empty) { margin-bottom: 40px; }
+.le-root .le-item { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; width: 100%; padding: 10px 2px; border: 0; border-bottom: 1px solid var(--le-line); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.le-root .le-item:hover span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.le-root .le-item .le-muted { flex: none; }
+.le-root .le-hint { margin-top: 8px; color: var(--le-dim); font-size: 13px; }
+.le-root .le-grid { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 20px; align-items: center; }
+.le-root .le-grid .le-label { color: inherit; font-size: 14px; }
+.le-root .le-check { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+
+.le-root .le-status { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 12px 0; }
+.le-root .le-status:empty { display: none; }
+.le-root .le-status p { flex-basis: 100%; margin: 0; }
+.le-root .le-pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--le-on); animation: le-pulse 1.4s ease-in-out infinite; }
+@keyframes le-pulse { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .le-root .le-pulse { animation: none; } }
+
+.le-root .le-lead { font-size: 18px; }
+.le-root .le-outline { margin: 0; padding-left: 22px; list-style: decimal; }
+.le-root .le-outline > li { margin: 0 0 22px; padding-left: 6px; }
+.le-root .le-outline > li > p { margin: 4px 0 0; }
+
+.le-root .le-chapter, .le-root .le-outline-view { font-family: var(--font-prose, inherit); font-size: 16px; }
+.le-root .le-chapter { margin-top: 48px; }
+.le-root .le-chapter h2 { margin: 0 0 14px; font-size: 22px; font-weight: 650; line-height: 1.3; text-wrap: balance; }
+.le-root .le-chapter h3 { margin: 30px 0 8px; font-size: 17px; font-weight: 600; }
+.le-root .le-number { margin-right: 12px; color: var(--le-dim); font-weight: 400; }
+.le-root .le-prose { font-size: 17px; line-height: 1.65; overflow-wrap: anywhere; }
+.le-root .le-prose + .le-prose { margin-top: 14px; }
+.le-root .le-prose p { margin: 0 0 14px; }
+.le-root .le-figure { margin: 24px 0; }
+.le-root .le-figure figcaption { margin-top: 8px; color: var(--le-dim); font-size: 13px; }
+.le-root .le-picture { overflow-x: auto; }
+.le-root .le-svg { display: block; width: 100%; min-width: 560px; height: auto; font-family: inherit; }
+.le-root .le-svg text { fill: currentColor; font-size: 12.5px; dominant-baseline: central; }
+.le-root .le-svg .le-note { fill: var(--le-dim); }
+.le-root .le-svg .le-value { font-size: 12px; }
+.le-root .le-svg .le-on-on, .le-root .le-svg .le-on-new, .le-root .le-svg .le-on-bad { fill: #fff; }
+.le-root .le-svg .le-rule { stroke: var(--le-line); }
+.le-root .le-mark-on { fill: var(--le-on); }
+.le-root .le-mark-new { fill: var(--le-new); }
+.le-root .le-mark-bad { fill: var(--le-bad); }
+.le-root .le-mark-off { fill: none; stroke: var(--le-line); }
+.le-root .le-key { display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 8px; font-size: 13px; }
+.le-root .le-key span { display: inline-flex; align-items: center; gap: 6px; }
+.le-root .le-swatch { width: 12px; height: 12px; border-radius: 2px; }
+.le-root .le-swatch-on { background: var(--le-on); }
+.le-root .le-swatch-new { background: var(--le-new); }
+.le-root .le-swatch-bad { background: var(--le-bad); }
+
+.le-root .le-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px 14px; margin: 30px 0 22px; padding: 16px 18px; border: 1px solid var(--le-line); border-radius: 8px; }
+.le-root .le-card p, .le-root .le-question p { margin: 0; }
+.le-root .le-card .le-label { padding-top: 2px; }
+.le-root .le-question details { margin-top: 8px; }
+.le-root summary { cursor: pointer; }
+.le-root .le-question summary, .le-root .le-change summary { color: var(--le-dim); font-size: 13px; }
+.le-root .le-change > :not(summary) { margin-top: 8px; }
+.le-root .le-note-box { margin: 22px 0; padding: 12px 16px; border: 1px solid var(--le-line); border-radius: 8px; font-size: 13.5px; }
+.le-root .le-note-box ul { margin: 6px 0 0; }
+.le-root .le-chapter .le-muted { margin-top: 14px; }
+.le-root .le-chapter li .le-muted, .le-root .le-sources .le-muted { margin: 0; }
+
+.le-root .le-sources { margin: 4px 0 18px; padding-left: 14px; font-size: 13px; }
+.le-root .le-sources details { margin: 4px 0; }
+.le-root .le-tag { margin-left: 8px; color: var(--le-dim); font-size: 12px; }
+.le-root .le-tag-unverified { color: var(--le-new); }
+.le-root .le-sources blockquote { margin: 8px 0 8px 14px; }
+.le-root .le-source { max-height: 280px; overflow: auto; }

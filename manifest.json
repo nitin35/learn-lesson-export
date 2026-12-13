@@ -1,0 +1,12 @@
+{
+  "apiVersion": 1,
+  "id": "lesson-export",
+  "name": "Lesson Export",
+  "icon": "book-open-text",
+  "version": "0.1.0",
+  "minAppVersion": "0.8.0",
+  "description": "Turn topics from past lessons into a refresher. Writing uses the model you choose and counts towards your quota.",
+  "main": "main.js",
+  "backend": "backend.cjs",
+  "styles": "styles.css"
+}
