@@ -51,7 +51,7 @@ const chapterSchema = object({
 });
 
 const checkSchema = object({
-	problems: list(object({ block: { type: 'integer' }, quote: text, problem: text })),
+	problems: list(object({ kind: pick('fact', 'clarity'), block: { type: 'integer' }, quote: text, problem: text })),
 });
 
 function reject(problems) {

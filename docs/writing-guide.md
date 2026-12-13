@@ -21,8 +21,9 @@ The reader named three books they enjoy. Borrow how they work, never their sente
 - Keep the same small example across related ideas. Then any difference between two figures is the difference between the ideas.
 - Show an unlucky case next to a good one.
 
-***The C Programming Language*: be complete in few words.**
+***The C Programming Language*: cover few points, each completely.**
 
+- The book is short because it chooses what to leave out. Its sentences are whole.
 - Start with a version that works and is easy to follow. Improve it in small steps, changing one thing each time and saying why.
 - Explain only what the reader can't already see in the code or figure.
 - State limits plainly where they apply: what is undefined, what isn't guaranteed.
@@ -62,6 +63,28 @@ Only one thing changes from row to row, so the reader sees the rule before readi
 - One idea per sentence, one topic per paragraph. Vary length, and use a short sentence for the point that matters.
 - Use numbers with units in place of adjectives. "Drops from 12.6 to 3.3 GB/s" needs no "dramatically".
 - Cut any sentence that only announces, repeats or praises what is around it.
+
+### Save words on points, not inside sentences
+
+The reader should never have to stop and work out what a sentence refers to. If a piece is too long, take out a whole point the reader can do without. Leave the remaining sentences at full length.
+
+- **Name the thing again.** Use "it", "its", "this", "that", "one", "ours" or "those" only when the sentence before offers a single thing it could mean. If it offers two, repeat the noun.
+- **Give every number its unit,** every time, even when the unit seems obvious. In a table, the column heading can carry it.
+- **Keep the word that makes a term exact.** Outstanding reads are not the same as reads.
+- **Say how a sentence follows from the one before.** Facts placed side by side leave the reader to guess the link. Use "to fix this", "because", "so" or "but".
+- **Give a result the direct way.** Don't make the reader combine two statements to reach it.
+- **Leave side cases out.** An edge case earns its place only if the reader will meet it and it would lead them to a wrong decision. A correction of a few percent to a rule they have just learned does neither.
+
+These come from the reader's own notes on an early chapter:
+
+| Clipped | Clear |
+| --- | --- |
+| A DMA engine reads from DDR through the NoC. Its port is 128 bits wide. | A DMA engine reads from DDR through the NoC. The engine's port is 128 bits wide. |
+| It should read at 16 GB/s. It manages 4.0. | The engine should read at 16 GB/s, but it manages only 4.0 GB/s. |
+| Nothing reports an error, every byte arrives intact, and someone has proposed a wider port. | Nothing reports an error and every byte arrives intact. To fix the speed, someone has proposed a wider port. |
+| Before paying for one, follow a single read. | Before paying for a wider port, follow a single read. |
+| Our engine fills 6 slots of 24. That is a quarter of the row, and 4.0 is a quarter of 16. | The engine uses 6 of the 24 slots, so it gets a quarter of the link's speed. |
+| Double the reads and the rate doubles. | Double the outstanding reads and the rate doubles. |
 
 ### Use examples and analogies with care
 
@@ -128,12 +151,12 @@ Humour is welcome when the subject supplies it. Jokes bolted onto dry material g
 1. A situation with something at stake, in two or three sentences.
 2. The idea, built in steps. Show the obvious answer failing if it does.
 3. What it explains: a number, a setting, a fault the reader will meet.
-4. The edge: where it stops being true, or what it leaves unsolved. That is often the way into the next chapter.
+4. The limit that matters in practice, or the question the idea leaves open. That is often the way into the next chapter.
 5. One question that makes the reader use the idea, with a short answer.
 
 Treat this as a way of thinking, not a set of headings.
 
-**Length.** About 500 to 600 words per topic at most. Stop when the idea is complete, even if that is much sooner. Spend more where the reasoning is hard and less where it is obvious. Being in depth means keeping the steps of the argument; being brief means spending no words between them.
+**Length.** About 500 to 600 words per topic at most. Stop when the idea is complete, even if that is much sooner. Spend more where the reasoning is hard and less where it is obvious. Being in depth means keeping every step of the argument and the words that join the steps. Being brief means choosing fewer points. If a draft runs over, drop a side point whole.
 
 **Format.** Prose by default. Use a table for real comparisons, an equation when it is the point, code when the reader will type it. Headings say something: "A wider bus doesn't help" beats "Bus width".
 

@@ -23,6 +23,9 @@ const STOCK = [
 // The writer types marks as characters, but the reader sees coloured cells.
 const MARKS = /\b(?:starred|crossed) (?:cells?|rows?|slots?|bars?|marks?)\b|\basterisks?\b|\b(?:the|a|each) stars?\b(?! topolog)/i;
 const DOUBT = /\b(?:verif|unverified|confirm|not (?:settled|certain|checked)|unsure|disagree|check (?:it|this|the|that|with))/i;
+// A measured value that ends a clause with no unit: "It manages 4.0." Lists and ranges put the unit at the end.
+const BARE = /(?<!\b(?:section|table|figure|version|page|gen|pcie|axi) )(?<![\w.])\d+\.\d+(?=[.,;:)]?(?:\s|$))(?! *[A-Za-z%×·→]|,? *(?:(?:and|or) +)?\d)/gi;
+const prose = text => text.replace(/```[\s\S]*?```|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|`[^`\n]+`|^\s*\|.*$/gm, ' ');
 const FILE = /\b[\w./-]*\w\.(?:tcl|xdc|xpr|bd|cpp|hpp|cc|c|h|py|sv|svh|vhd|v|json|ya?ml|toml|cfg|ini|sh|rs|go|js|ts|md|txt)\b/g;
 
 const proseOf = chapter => chapter.blocks.map((block, index) => ({ index: index + 1, text: block.type === 'figure' ? block.figure.caption : block.text, facts: block.facts ?? [], type: block.type }));
@@ -45,6 +48,7 @@ function lint(chapter, { facts, limit, needsFigure }) {
 		for (const pattern of STOCK) { const hit = piece.text.match(pattern); if (hit) at(piece.index, hit[0], 'This is a stock phrase. Say the thing directly.'); }
 		const symbol = drawn && piece.text.match(MARKS);
 		if (symbol) at(piece.index, symbol[0], 'The reader sees coloured cells, not this symbol. Name what the mark means.');
+		for (const number of prose(piece.text).match(BARE) ?? []) at(piece.index, number, 'This number has no unit.');
 		for (const name of new Set(piece.text.match(FILE) ?? [])) if (!known.includes(name)) at(piece.index, name, 'This file name is in none of the facts.');
 		const unsure = piece.facts.filter(id => doubtful.has(id));
 		// The doubt may be spelled out in the paragraph itself or the one right after it.
@@ -54,7 +58,8 @@ function lint(chapter, { facts, limit, needsFigure }) {
 	const leadIns = chapter.blocks.filter(block => block.type === 'text').reduce((sum, block) => sum + (block.text.match(/^\s*(?:[-*]|\d+\.)\s+\*\*[^*\n]+\*\*\s*[:.–—-]?/gm) ?? []).length, 0);
 	if (leadIns > 1) at(0, `${leadIns} bullets`, 'Bullets with bold lead-ins read as machine-written. Use a paragraph.');
 	const length = countWords(chapter);
-	if (length > limit) at(0, `${length} words`, `The chapter is over its limit of ${limit} words. Cut what repeats or announces.`);
+	// A few words over isn't worth another model call, or the clipped sentences that came of it.
+	if (length > limit * 1.1) at(0, `${length} words`, `The chapter is over its limit of ${limit} words. Remove a whole side point. Don't shorten the sentences that stay.`);
 	if (needsFigure && !chapter.blocks.some(block => block.type === 'figure')) at(0, 'no figure', 'The outline promised a figure and the chapter has none.');
 	return problems;
 }

@@ -47,7 +47,7 @@ test('prose checks catch lesson talk, stock phrases and invented files', () => {
 	assert.deepEqual(check([say('Set it in ddr_map.tcl.', ['T1.1'])], { facts: [{ id: 'T1.1', claim: 'ddr_map.tcl sets it', certainty: 'established' }] }), []);
 	assert.deepEqual(check([say('The write session on the link ends at 320 ns, e.g. when the row closes.')]), []);
 	assert.deepEqual(check([say('Put the probe on RVALID and watch the ILA.')]), []);
-	assert.match(check([say('word '.repeat(101))]).join(), /over its limit/);
+	assert.match(check([say('word '.repeat(111))]).join(), /over its limit/);
 	assert.match(check([say('x')], { needsFigure: true }).join(), /has none/);
 	assert.match(check([say('- **One:** a\n- **Two:** b')]).join(), /bold lead-ins/);
 });
@@ -57,6 +57,11 @@ test('an unverified fact has to read as unverified', () => {
 	assert.match(check([say('The buffer is 4 KB.', ['T1.1'])], { facts }).join(), /unverified/);
 	assert.deepEqual(check([say('The buffer is 4 KB, though two pages of the manual disagree.', ['T1.1'])], { facts }), []);
 	assert.deepEqual(check([say('The buffer is 4 KB.', ['T1.1']), say('*To verify: page 14 gives another size.*')], { facts }), []);
+});
+
+test('a measured number needs its unit', () => {
+	for (const text of ['It should read at 16 GB/s. It manages 4.0. Nothing fails.', 'The meter stops at about 10.7.', 'That is 5% of 16 GB/s, which is 0.8, or less.']) assert.match(check([say(text)]).join(), /no unit/, text);
+	for (const text of ['It goes from 4.0 to 8.0 GB/s.', 'Rates of 4.0, 8.0 and 10.7 GB/s.', '| a | 10.7 |\n| b | 4.0 |', '$$\\frac{1}{2} = 4.0$$', 'See section 6.2. Then stop.', 'It gets 2.5× more.', 'Use `x = 4.0`.']) assert.deepEqual(check([say(text)]), [], text);
 });
 
 test('prose names what a mark means, because the reader never sees the symbol', () => {

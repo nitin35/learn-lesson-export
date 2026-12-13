@@ -90,7 +90,7 @@ If the topics don't fit the time, the outline says so and proposes a split. All 
 
 > A kernel reads DDR in 256-byte bursts. It sends one request, waits for the data, then sends the next. The round trip takes 320 ns, and the NoC link between them moves 16 bytes every nanosecond. How much of that link does the kernel use?
 >
-> The burst crosses the link in 16 ns. For the other 304 nothing crosses at all. The link is busy 5% of the time, so the kernel gets 5% of 16 GB/s, which is 0.8.
+> The burst crosses the link in 16 ns. For the other 304 ns nothing crosses at all. The link is busy 5% of the time, so the kernel gets 5% of 16 GB/s, which is 0.8 GB/s.
 >
 > Doubling the link's width doesn't rescue it. The data now crosses in 8 ns and the kernel still waits out the same round trip. What the kernel needs is to ask again before the first answer comes back. Twenty requests in flight would fill the link exactly: 20 × 256 bytes every 320 ns.
 >
@@ -194,6 +194,8 @@ collect → fact sheets → look up → outline → you approve → write → ch
 | Check | Code, then a separate model task | Code looks for lesson talk, stock AI phrases, length, bullet limits, missing or broken visuals, and file names that appear in no source. The model task compares each claim with the fact sheets and returns a list of problems, which the writer fixes once. Anything left is shown to you. |
 | Render | Code only | The model writes content, never HTML, CSS or PowerPoint markup. For a visual it supplies the kind, labels and values, and code draws it. Layout is therefore consistent and can be fixed in one place. |
 
+The model check also reports three things that stop a reader: a word such as "its" that could mean two things, a number without its unit, and a sentence whose link to the one before is missing. These are specific faults it has to quote, not a score.
+
 Model opinion is not used to score style. In one study, leading models' agreement with human editors on what counts as AI slop was close to zero ([research](research.md#ai-writing)). Style is enforced by rules in code and by your reading.
 
 **Cost.** A full 25-topic export needs roughly 45 model calls: 25 short ones for fact sheets, then one for the outline and one each to write and check about nine chapters. Fixes and your own revisions add to that. The plugin shows the planned number of calls before starting. They draw on your normal model quota.
@@ -265,7 +267,8 @@ These are stages of building the plugin. Every refresher and deck is written by 
 2. **Refresher feature.** Picker, fact sheets, helper agents, outline approval, writing, checks, in-app reading, HTML and Markdown.
    - *Version 0.1, built:* everything up to in-app reading. It writes the first chapter after you approve the outline, and each later one when you ask, so the writing can be judged early and cheaply.
    - *Still missing:* HTML and Markdown files, the lesson's simulators inside chapters, the small picture on concept cards, and helper agents for the fact checker. An opening and a closing page are part of the first chapter and the "Still to verify" list for now.
-   - *First real run, 2026-12-13:* three AXI topics with Opus at high, three chapters, 15 model calls in about 10 minutes including one requested change. The wording of two figure descriptions had to be fixed. Changes made afterwards to the fact sheet instructions have not been run yet.
+   - *First real run, 2026-12-13:* three AXI topics with Opus at high, three chapters, 15 model calls in about 10 minutes including one requested change. The wording of two figure descriptions had to be fixed. The fact sheet instructions changed after that run.
+   - *Version 0.1.1, after your notes on that run:* you would rather read the refresher than the lesson, but it saved words in the wrong places: unclear "its", missing units, unlinked sentences, and a side case that confused. The guide now says to save words by dropping whole points, and the checks look for these faults. A fresh first chapter on the same topics, written without your notes, had none of them. The planner had also copied the guide's sample numbers, so it is now told to make its own.
 3. **HTML presentation feature.** Deck, notes, FAQ, presenter pack.
 4. **PowerPoint feature.** The same deck content through a second renderer, first with the built-in theme and then with your template.
 

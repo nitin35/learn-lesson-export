@@ -205,7 +205,7 @@ function createExports({ ctx, store, helpers, guide }) {
 			say(`Checking ${number}`);
 			const { byCode, byModel } = await check(draft.content);
 			draft.problems = [...byCode, ...byModel];
-			draft.recheck = byModel.length > 0;
+			draft.recheck = byModel.some(each => each.kind === 'fact');
 			draft.step = draft.problems.length ? 'fix' : 'done';
 			store.save(record);
 		}
@@ -217,7 +217,7 @@ function createExports({ ctx, store, helpers, guide }) {
 			store.save(record);
 		}
 		if (draft.step === 'recheck') {
-			// Only a second fact check can tell whether a factual problem is gone.
+			// A wrong fact is worth a second look by the model. An unclear sentence is not.
 			if (draft.recheck) {
 				say(`Checking ${number} again`);
 				const { byCode, byModel } = await check(draft.content);

@@ -85,7 +85,7 @@ test('a whole refresher: facts, outline, approval, then chapters one at a time',
 test('problems are sent back once, and whatever is left is shown', async () => {
 	const { work, calls, until, start } = setup((worker, options) => {
 		if (worker === 'writer') return chapter(options.turn === 1 ? 'Your prediction was right.' : 'In the last lesson this came up.');
-		if (worker === 'checker' && options.turn === 1) return { problems: [{ block: 1, quote: 'right', problem: 'No fact says so.' }] };
+		if (worker === 'checker' && options.turn === 1) return { problems: [{ kind: 'fact', block: 1, quote: 'right', problem: 'No fact says so.' }] };
 		return usual(worker, options);
 	});
 	const id = start();
@@ -98,6 +98,15 @@ test('problems are sent back once, and whatever is left is shown', async () => {
 	assert.match(fix, /No fact says so/);
 	assert.equal(chapters[0].fixed, 2);
 	assert.deepEqual(chapters[0].problems.map(each => each.quote), ['last lesson']);
+});
+
+test('an unclear sentence is fixed without a second model check', async () => {
+	const { work, calls, until, start } = setup((worker, options) => (worker === 'checker' ? { problems: [{ kind: 'clarity', block: 1, quote: 'Its', problem: 'The engine or the NoC.' }] } : usual(worker, options)));
+	const id = start();
+	await until(id, 'outline');
+	approveAll(work, id);
+	assert.deepEqual((await until(id, 'writing')).chapters[0].problems, []);
+	assert.deepEqual(calls.slice(-3).map(call => call.id), ['writer', 'checker', 'writer']);
 });
 
 test('a stopped export continues without repeating finished steps', async () => {
