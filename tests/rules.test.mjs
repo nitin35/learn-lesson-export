@@ -59,6 +59,13 @@ test('an unverified fact has to read as unverified', () => {
 	assert.deepEqual(check([say('The buffer is 4 KB.', ['T1.1']), say('*To verify: page 14 gives another size.*')], { facts }), []);
 });
 
+test('prose names what a mark means, because the reader never sees the symbol', () => {
+	const figure = { type: 'figure', facts: [], figure: steps };
+	assert.match(check([say('Look for the first row that crosses a star.'), figure]).join(), /coloured cells/);
+	assert.match(check([say('Crossed cells are waiting.'), figure]).join(), /coloured cells/);
+	assert.deepEqual(check([say('The waiting reads start at cell 17. A start bit crossed the link in a star topology.'), figure]), []);
+});
+
 test('drawings escape every label', () => {
 	const svg = draw({ ...steps, rows: [{ label: '<script>', marks: '#', note: '"&' }, { label: 'b', marks: '.' }] });
 	assert.doesNotMatch(svg, /<script>|"&"/);

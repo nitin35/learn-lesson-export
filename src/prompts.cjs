@@ -29,9 +29,11 @@ facts: every technical fact the topic rests on, one per entry.
 - sources: the ids it comes from.
 - certainty: "established" when the lesson or its research states it as settled. "inferred" when the lesson reasons its way there or marks it as an inference. "unverified" when it is marked as unchecked, when sources disagree, or when it was never confirmed. For unverified facts, say in check how to settle it.
 - When a later source corrects an earlier one, record only the corrected version.
+- Where the topic leans on an earlier idea, include one fact that restates that idea, if the material does.
+- From a simulator, record what it shows about the subject. Leave out its controls, default values, readouts and simplifications.
 misconceptions: each wrong idea the material deals with, and what is actually true. Set stumbled to true where an option is marked as a real stumbling point.
 examples: the examples, scenarios and analogies the lesson used, a few words each. The writer will avoid leading with these.
-workplace: real boards, files, scripts, settings or systems the material names. ours is true only if the learner said it belongs to them or their team. A vendor's reference design is not theirs.
+workplace: particular things the material works from that a reader could open or touch: a file, a script, a design, a board, a repository. Leave out the products, blocks, signals and manuals the topic itself is about, and anything the material names without using. Usually this list is empty. ours is true only if the learner said it belongs to them or their team. A vendor's reference design is not theirs.
 questions: questions the learner asked, reworded to be neutral.
 gaps: anything a full explanation of this topic needs that the material doesn't give.
 
@@ -73,7 +75,7 @@ What to return:
   - topics: the ids of the topics it covers, in order. Two to four related topics is usual. Use every topic exactly once.
   - opens: the situation it begins with.
   - explains: what the reader can explain by the end, and where the idea stops being true.
-  - figure: what its main figure shows, or an empty string if no figure would help. Every chapter about a process, a structure or timing needs one.
+  - figure: what its main figure shows, or an empty string if no figure would help. It will be rows of up to 48 cells, lanes on a time scale, or boxes and arrows. Every chapter about a process, a structure or timing needs one.
 - corrections: pairs of facts where one topic's fact contradicts a later, better one. wrong is dropped and right is kept. Usually an empty list.
 
 Topics marked "builds on" must come after the topics they name. With seven topics or more, make the first chapter a quick tour of the whole path with an empty topics list. With fewer, start directly. Don't plan an introduction or a closing summary.`;
@@ -97,12 +99,13 @@ blocks, in reading order. Each has a type:
 On every text and figure block, list in "facts" the ids of the facts it relies on. Use an empty list only where it contains nothing technical beyond your own example.
 
 A figure has a kind, a caption of one sentence, and a key that says what each mark means.
-- steps: the whole run, one row per step, so the eye can follow the change down the page. Each row has a label, marks and an optional note. marks is a string with one character per cell: "#" for filled, "*" for what just changed or matters most, "x" for lost or blocked, "." for empty. All rows have the same number of cells. Optional values put a short text in each cell, when there are 16 cells or fewer.
+- steps: the whole run, one row per step, so the eye can follow the change down the page. Each row has a label, marks and an optional note. marks is a string with one character per cell: "#" for filled, "*" for what just changed or matters most, "x" for lost or blocked, "." for empty. All rows have the same number of cells, 48 at most. Optional values put a short text in each cell, when there are 16 cells or fewer.
   {"kind":"steps","caption":"Each cell is 16 ns of one 320 ns round trip.","key":[{"mark":"#","means":"link busy"}],"rows":[{"label":"1 read in flight","marks":"#...................","note":"0.8 GB/s"},{"label":"4 reads in flight","marks":"####................","note":"3.2 GB/s"}]}
 - timeline: lanes that share one time scale. Each span has from, to, label and mark. Use "." only in steps figures.
   {"kind":"timeline","caption":"The wait, not the transfer, sets the pace.","unit":"ns","length":320,"key":[{"mark":"#","means":"data moving"}],"lanes":[{"label":"Data link","spans":[{"from":304,"to":320,"label":"burst","mark":"#"}]}]}
 - flow: a path or structure, as boxes and arrows with short labels.
   {"kind":"flow","caption":"One read, out and back.","boxes":[{"id":"k","label":"Kernel"},{"id":"d","label":"DDR"}],"arrows":[{"from":"k","to":"d","label":"address"},{"from":"d","to":"k","label":"data"}]}
+The reader sees coloured cells and bars, never the mark characters, and the colours may change. So refer to a mark by its meaning in the key: "the waiting reads", not "the crossed cells", "the star" or "the blue bars".
 Labels are short: 28 characters in a row or lane label, 44 in a note. Check that the marks in a steps figure match the numbers in the text.
 
 card: the chapter on one card. idea: the idea in a sentence. rule: its key number or rule. when: when it matters.
@@ -145,6 +148,15 @@ function topicText(topic) {
 	return lines.join('\n');
 }
 
+/** Topics to recap. Most lessons save only a title for these, which is a name and not a fact. */
+function recapText(recap) {
+	const named = recap.filter(each => !each.claim).map(each => each.title);
+	return [
+		extraText('Background the reader did not choose. Recap in a sentence or two where needed', recap.filter(each => each.claim)),
+		named.length ? `## Also taught before this\n${named.join('; ')}\nNo facts are given for these. Recap them only as far as the other facts allow.` : '',
+	].filter(Boolean).join('\n\n');
+}
+
 const extraText = (title, facts) => (facts.length ? `## ${title}\n${facts.map(factLine).join('\n')}` : '');
 
 const sheetPrompt = topic => `${material(
@@ -155,7 +167,7 @@ const sheetPrompt = topic => `${material(
 const lookupPrompt = ({ topics, note }) => `${material(...topics.map(topicText), note && `The reader's note: ${note}`)}\n\nCheck what is worth checking, then submit what you found.`;
 
 const outlinePrompt = ({ topics, recap, found, note, current, feedback }) => [
-	material(...topics.map(topicText), extraText('Background the reader did not choose. Recap in a sentence or two where needed', recap), extraText('Checked by helper agents', found)),
+	material(...topics.map(topicText), recapText(recap), extraText('Checked by helper agents', found)),
 	note && `The reader asked for this: ${note}`,
 	current && `Your current plan:\n${JSON.stringify(current, null, 1)}`,
 	feedback ? `The reader wants this changed: ${feedback}\n\nRevise the plan.` : 'Plan the refresher.',
@@ -174,12 +186,12 @@ const chapterText = chapter => chapter.blocks.map((each, index) => {
 function writePrompt({ plan, index, topics, recap, found, note, earlier, limit, current, problems, request }) {
 	const chapter = plan.chapters[index];
 	const parts = [
-		material(...topics.map(topicText), extraText('Background the reader did not choose. Recap in a sentence or two where needed', recap), extraText('Checked by helper agents. Prefer these for the reader\'s own systems', found)),
+		material(...topics.map(topicText), recapText(recap), extraText('Checked by helper agents. Prefer these for the reader\'s own systems', found)),
 		block('plan', planText(plan)),
 		...earlier.map(each => block('earlier_chapter', `${each.title}\n\n${each.content.blocks.map(part => (part.type === 'figure' ? `(figure: ${part.figure.caption})` : part.text)).join('\n\n')}`)),
 		note && `The reader asked for this: ${note}`,
 		`This is chapter ${index + 1} of ${plan.chapters.length}: "${chapter.title}".\nIt opens with: ${chapter.opens}\nIt explains: ${chapter.explains}\n${chapter.figure ? `Its main figure: ${chapter.figure}` : 'No figure is planned.'}`,
-		`At most ${limit} words in text blocks. That is a ceiling, so stop sooner if the idea is complete.`,
+		`At most ${Math.round((limit * 0.9) / 10) * 10} words in text blocks. That is a ceiling, so stop sooner if the idea is complete.`,
 		index === 0 ? 'It is the first thing the reader sees, so open on the problem that makes the whole subject worth knowing.' : 'Don\'t repeat what earlier chapters explained. Build on it.',
 	];
 	if (current) parts.push(block('current_chapter', chapterText(current)));
@@ -190,7 +202,7 @@ function writePrompt({ plan, index, topics, recap, found, note, earlier, limit, 
 }
 
 const checkPrompt = ({ topics, recap, found, plan, content }) => `${material(
-	...topics.map(topicText), extraText('Background', recap), extraText('Checked by helper agents', found),
+	...topics.map(topicText), recapText(recap), extraText('Checked by helper agents', found),
 	`The running example, which is invented: ${plan.example}`, block('chapter', chapterText(content)),
 )}\n\nCheck the chapter.`;
 

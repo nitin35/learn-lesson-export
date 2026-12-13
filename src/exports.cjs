@@ -45,7 +45,7 @@ function selectTopics(selection, getSession) {
 			for (const need of topic.requires) {
 				const missing = all.find(each => each.id === need);
 				if (ids.has(need) || !missing || recap.some(each => each.nodeId === need && each.sessionId === sessionId)) continue;
-				recap.push({ id: `P${recap.length + 1}`, sessionId, nodeId: need, claim: missing.summary ? `${missing.title}: ${missing.summary}` : missing.title, certainty: 'established' });
+				recap.push({ id: `P${recap.length + 1}`, sessionId, nodeId: need, title: missing.title, claim: missing.summary ? `${missing.title}: ${missing.summary}` : '', certainty: 'established' });
 			}
 		}
 	}
@@ -65,7 +65,7 @@ function topicFacts(record) {
 		};
 	});
 }
-const allFacts = record => [...topicFacts(record).flatMap(topic => topic.facts), ...record.recap, ...record.found];
+const allFacts = record => [...topicFacts(record).flatMap(topic => topic.facts), ...record.recap.filter(each => each.claim), ...record.found];
 
 function createExports({ ctx, store, helpers, guide }) {
 	const running = new Map(); // export id -> { controller, activity }

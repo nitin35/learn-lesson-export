@@ -173,6 +173,14 @@ test('topics that rest on unpicked ones get a recap', async () => {
 	assert.match(calls.at(-1).prompt, /P1, established\] Open rows: One row per bank/);
 });
 
+test('an unpicked topic with only a title is named, not cited as a fact', async () => {
+	const { work, calls, until, start } = setup((worker, options) => (worker === 'outline' ? plan([['T1']]) : usual(worker, options)));
+	const id = start(['map']);
+	await until(id, 'outline');
+	assert.match(calls.at(-1).prompt, /Also taught before this\nBanks/);
+	assert.equal(work.view(id).facts.P1, undefined);
+});
+
 test('the outline can be renamed, trimmed and reordered, but not against the plan map', async () => {
 	const { work, until, start } = setup(usual);
 	const id = start();

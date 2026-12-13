@@ -163,6 +163,7 @@ export function mountExport(root, { ctx, signal, id, home }) {
 		const doubts = [...cited].map(key => view.facts[key]).filter(fact => fact?.certainty === 'unverified');
 		if (doubts.length) place.append(h('div', { class: 'le-note-box' }, h('div', { class: 'le-label' }, 'Still to verify'), h('ul', {}, ...doubts.map(fact => h('li', {}, fact.claim, fact.check && h('span', { class: 'le-muted' }, ` ${fact.check}`))))));
 		if (problems.length) place.append(h('div', { class: 'le-note-box' }, h('div', { class: 'le-label' }, `The checks still disagree with ${plural(problems.length, 'point')}`), h('ul', {}, ...problems.map(each => h('li', {}, `“${each.quote}” `, h('span', { class: 'le-muted' }, each.problem))))));
+		if (content.gaps.length) place.append(h('details', { class: 'le-change' }, h('summary', {}, `What the lesson doesn't settle (${content.gaps.length})`), h('ul', {}, ...content.gaps.map(gap => h('li', {}, gap)))));
 		const toggle = h('button', { type: 'button', class: 'le-link', 'aria-expanded': 'false', onclick: () => { for (const flip of sources) flip(); const shown = toggle.getAttribute('aria-expanded') !== 'true'; toggle.setAttribute('aria-expanded', String(shown)); toggle.textContent = shown ? 'Hide sources' : 'Show sources'; } }, 'Show sources');
 		place.append(h('p', { class: 'le-muted' }, fixed && !problems.length ? `The checks found ${plural(fixed, 'problem')} in the first draft and the writer fixed ${fixed === 1 ? 'it' : 'them'}. ` : '', sources.length > 0 && toggle));
 	}

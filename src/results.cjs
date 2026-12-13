@@ -125,7 +125,7 @@ function figureProblems(figure, where) {
 		for (const row of rows) {
 			if ([...row.marks].some(mark => !marks.includes(mark))) say(`row "${row.label}" may only use the marks # * x and a full stop.`);
 			if (row.marks.length !== rows[0].marks.length) say(`row "${row.label}" has ${row.marks.length} cells but the first row has ${rows[0].marks.length}.`);
-			if (row.marks.length > 40) say(`row "${row.label}" has more than 40 cells. Let one cell stand for more.`);
+			if (row.marks.length > 48) say(`row "${row.label}" has more than 48 cells. Let one cell stand for more.`);
 			if (row.values && row.values.length !== row.marks.length) say(`row "${row.label}" needs one value for each of its ${row.marks.length} cells, or no values.`);
 			if (row.values && row.marks.length > 16) say('values only fit when there are 16 cells or fewer.');
 			if (row.values?.some(value => value.length > 8)) say(`row "${row.label}" has a value longer than 8 characters.`);
