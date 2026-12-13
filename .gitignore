@@ -1,0 +1,5 @@
+node_modules/
+.DS_Store
+
+# Plugin records and exports are personal learning data. Never commit them.
+/data/
