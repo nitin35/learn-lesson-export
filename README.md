@@ -1,20 +1,36 @@
 # Lesson Export
 
-A LearnHarness plugin that turns topics from past lessons into a refresher: a short piece of technical writing that gives you the same knowledge back in a new form.
+A LearnHarness plugin that turns topics from past lessons into one of two things:
 
-Version 0.1 covers the writing. You pick topics, approve an outline, and read the chapters inside LearnHarness. Saving to files, simulators inside chapters, and presentations come later. [docs/spec.md](docs/spec.md) has the full plan.
+- **A refresher**: a short piece of technical writing that gives you the same knowledge back in a new form. You read it inside LearnHarness.
+- **A presentation**: slides, presenter notes and answers to likely questions, saved as files you can present from without a network.
 
-## Using it
+Version 0.2 covers both. PowerPoint files, and saving refreshers as files, come later. [docs/spec.md](docs/spec.md) has the full plan.
 
-1. Open **Lesson Export** in the sidebar and tick topics from one or more lessons.
+## Making a refresher
+
+1. Open **Lesson Export** in the sidebar, leave **Refresher** selected, and tick topics from one or more lessons.
 2. Choose the models. Writing deserves your best one. Reading the lesson can use a cheaper one.
 3. Press **Make the outline**. Rename, move or remove chapters, or ask for a different angle.
 4. Approve it. The first chapter is written, checked and fixed. Ask for the next ones when you want them.
 5. Under a chapter, **Show sources** opens the facts behind each paragraph and the lesson text they came from. **Ask for a change** rewrites one chapter and keeps the version before it.
 
-The calls count towards your model quota. Making an outline takes one call per topic, plus one or two. A chapter takes two to four. Fact sheets are reused if you pick the same topics again with the same model.
+## Making a presentation
 
-You can close LearnHarness at any point. The refresher reopens as **Paused** and continues from the last finished step.
+1. Choose **Presentation** and tick topics. Say who the audience is, how many minutes you have, and what they should be able to do afterwards.
+2. The outline shows every slide. Rename, move or remove them. If the topics don't fit the time, it proposes a second talk. Untick any real file or board name that shouldn't be shown.
+3. Approve it. The first part is written. Then take the parts one by one, or press **Write everything that's left**.
+4. Read it through. **Ask for a change to this slide** leaves all the other slides as they are. On a slide with a simulator, run the simulator to the moment you want and press **Use this view**.
+5. Go through **Before you present**, which lists unverified claims and real names.
+6. Save the files:
+   - **The deck** is one HTML file. Open it in a browser, press S for the presenter window and F for full screen. Clicking a simulator's picture opens it live.
+   - **The presenter pack** has the run sheet, all notes, the questions and the list of things to check, as HTML or Markdown.
+
+## Quota and interruptions
+
+The calls count towards your model quota. Making an outline takes one call per topic, plus one or two. A chapter, or a part of a presentation, takes two to four. Fact sheets are reused if you pick the same topics again with the same model.
+
+You can close LearnHarness at any point. The export reopens as **Paused** and continues from the last finished step.
 
 ## What it touches
 
@@ -40,7 +56,7 @@ Quit LearnHarness and take a backup. Then:
 node scripts/install-plugin-local.mjs "<learning data>/plugins"
 ```
 
-Open LearnHarness and turn on Lesson Export in the plugin settings. Installing again replaces the code and keeps your refreshers.
+Open LearnHarness and turn on Lesson Export in the plugin settings. Installing again replaces the code and keeps your exports.
 
 ## Code
 
@@ -48,9 +64,13 @@ Open LearnHarness and turn on Lesson Export in the plugin settings. Installing a
 | --- | --- |
 | `src/collect.cjs` | Groups a lesson's text by topic. No model involved. |
 | `src/exports.cjs` | Runs the steps, saves each one, continues after a stop |
-| `src/prompts.cjs` | Instructions and prompts for the five model tasks |
-| `src/results.cjs` | What each task must return, and the rules it has to meet |
+| `src/refresher.cjs`, `src/deck.cjs` | What differs between the two outputs: their tasks, checks and edits |
+| `src/prompts.cjs`, `src/deck-prompts.cjs` | Instructions and prompts for the model tasks |
+| `src/results.cjs`, `src/deck-results.cjs` | What each task must return, and the rules it has to meet |
 | `src/lint.cjs` | Prose checks that code can make: lesson talk, stock phrases, length, invented file names, doubts stated as fact |
 | `src/figures.cjs` | Draws step strips and timelines, and writes Mermaid for flow diagrams |
+| `src/visuals.cjs`, `src/measure.cjs` | Draws everything on slides, and works out whether it can be read from the back of a room |
+| `src/render.cjs` | Builds the deck and the presenter pack |
+| `src/deck-page.js`, `src/sim-bridge.js` | Run inside the saved deck and its simulators |
 | `src/helpers.cjs` | Finds and calls helper agents from other plugins |
-| `src/picker.js`, `src/reader.js` | The two screens |
+| `src/picker.js`, `src/reader.js`, `src/deck-view.js`, `src/slide-frame.js` | The screens |

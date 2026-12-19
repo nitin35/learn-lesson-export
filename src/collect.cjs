@@ -101,9 +101,9 @@ function readItems(chat) {
 	const learner = [];
 	let previous = null;
 	let waiting = []; // items since the last quiz, still missing their next topic
-	const add = (kind, messageId, text) => {
+	const add = (kind, messageId, text, extra) => {
 		if (!text?.trim()) return;
-		const item = { kind, messageId, text: text.trim(), topics: new Set(previous ? [previous] : []) };
+		const item = { kind, messageId, text: text.trim(), topics: new Set(previous ? [previous] : []), ...extra };
 		items.push(item);
 		waiting.push(item);
 	};
@@ -135,7 +135,7 @@ function readItems(chat) {
 		} else if (message.role === 'custom' && message.customType === 'subagent-steer') {
 			const { kind, result } = message.details ?? {};
 			if (!result || typeof result !== 'object') return;
-			if (kind === 'demo') add('simulator', message.id, `${result.title}\n${result.notes ?? ''}`);
+			if (kind === 'demo') add('simulator', message.id, `${result.title}\n${result.notes ?? ''}`, typeof result.html === 'string' ? { html: result.html } : {});
 			else if (kind === 'visual') add('figure', message.id, result.notes);
 			else for (const text of researchParagraphs(result)) research.push({ kind: kind === 'research' ? 'research' : 'helper', messageId: message.id, text });
 		}
@@ -178,8 +178,35 @@ function collect(chat, topicIds) {
 		if (topic.status === 'not reached' || !own.length) throw new Error(`The lesson never reached "${topic.title}".`);
 		const text = own.map(item => item.text).join('\n');
 		const all = [...own, ...relevantResearch(research, `${topic.title} ${text}`), ...learner];
-		return { ...topic, sources: all.map((item, index) => ({ id: `S${index + 1}`, kind: item.kind, messageId: item.messageId, text: item.text })) };
+		return { ...topic, sources: all.map((item, index) => ({ id: `S${index + 1}`, kind: item.kind, messageId: item.messageId, text: item.text, ...(item.html ? { html: item.html } : {}) })) };
 	});
 }
 
-module.exports = { listTopics, collect, readItems, relevantResearch };
+/** What a slide can reuse from the collected sources: simulators, and blocks of code or plain text to quote. */
+function mediaOf(sources) {
+	const simulators = [];
+	const code = [];
+	for (const [topicId, list] of Object.entries(sources)) {
+		let sims = 0;
+		let blocks = 0;
+		for (const { kind, text, html } of list) {
+			if (html) {
+				// A simulator often sits between two topics and belongs to both. It is one simulator.
+				const same = simulators.find(each => each.html === html);
+				if (same) same.topics.push(topicId);
+				else { const [title, ...notes] = text.split('\n'); simulators.push({ id: `${topicId}.sim${sims += 1}`, topics: [topicId], title, notes: notes.join('\n').trim(), html }); }
+			}
+			if (kind === 'learner') continue;
+			for (const [, language, body] of text.matchAll(/^```([\w+-]*)[^\n]*\n([\s\S]*?)^```/gm)) {
+				const lines = body.replace(/\s+$/, '');
+				if (language === 'mermaid' || !lines || lines.split('\n').length > 60) continue;
+				const same = code.find(each => each.text === lines);
+				if (same) same.topics.push(topicId);
+				else code.push({ id: `${topicId}.code${blocks += 1}`, topics: [topicId], language, text: lines });
+			}
+		}
+	}
+	return { simulators, code };
+}
+
+module.exports = { listTopics, collect, readItems, relevantResearch, mediaOf };

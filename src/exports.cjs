@@ -1,17 +1,19 @@
 'use strict';
-// Runs an export step by step: fact sheets, helper agents, outline, then one chapter at a time.
+// Runs an export step by step: fact sheets, helper agents, outline, then one piece at a time.
+// A piece is a chapter of a refresher, or a part of a presentation. The two formats supply the
+// instructions and rules; everything here is the same for both.
 // Every finished step is saved at once, so a stopped export continues where it was.
 const { createHash } = require('node:crypto');
 const results = require('./results.cjs');
 const { collect, listTopics } = require('./collect.cjs');
-const { lint } = require('./lint.cjs');
+const { topicFacts, allFacts } = require('./facts.cjs');
+const { createRefresher } = require('./refresher.cjs');
+const { createDeck } = require('./deck.cjs');
 const prompts = require('./prompts.cjs');
 
 const MINUTE = 60_000;
 const SHEETS_AT_ONCE = 3;
 const HELPER_QUESTIONS = 20;
-const WORDS_PER_TOPIC = 600;
-const TOUR_WORDS = 900;
 
 class Stopped extends Error {}
 
@@ -53,23 +55,10 @@ function selectTopics(selection, getSession) {
 	return { topics, recap, sources };
 }
 
-/** The topics as the models see them: facts with ids, without the ones that were replaced. */
-function topicFacts(record) {
-	const dropped = new Set([...record.dropped, ...record.found.flatMap(each => each.contradicts ?? [])]);
-	return record.topics.filter(topic => record.sheets[topic.id]).map(topic => {
-		const sheet = record.sheets[topic.id];
-		return {
-			...topic, ...sheet,
-			afterTitles: topic.after.map(id => `${id} ${record.topics.find(each => each.id === id).title}`),
-			facts: sheet.facts.map((fact, index) => ({ ...fact, id: `${topic.id}.${index + 1}` })).filter(fact => !dropped.has(fact.id)),
-		};
-	});
-}
-const allFacts = record => [...topicFacts(record).flatMap(topic => topic.facts), ...record.recap.filter(each => each.claim), ...record.found];
-
 function createExports({ ctx, store, helpers, guide }) {
 	const running = new Map(); // export id -> { controller, activity }
-	const text = prompts.refresherGuide(guide);
+	const formats = { refresher: createRefresher(guide), deck: createDeck(guide) };
+	const formatOf = record => formats[record.kind ?? 'refresher'];
 	const changed = id => ctx.events.emit('changed', { id });
 	const factIds = exportId => allFacts(store.get(exportId)).map(fact => fact.id);
 
@@ -93,26 +82,29 @@ function createExports({ ctx, store, helpers, guide }) {
 	const workers = [
 		{ id: 'sheet', instructions: prompts.instructions.sheets, resultSchema: results.sheetSchema, validateResult: (result, { input }) => results.validateSheet(result, input) },
 		{ id: 'lookup', instructions: prompts.instructions.lookup, resultSchema: results.lookupSchema, tools: helperTools, validateResult: (result, { input }) => results.validateLookup(result, { helpers: input.helpers, factIds: factIds(input.exportId) }) },
-		{ id: 'outline', instructions: prompts.instructions.outline(text), resultSchema: results.outlineSchema, validateResult: (result, { input }) => results.validateOutline(result, { topics: store.get(input.exportId).topics, factIds: factIds(input.exportId) }) },
-		{ id: 'writer', instructions: prompts.instructions.writer(text), resultSchema: results.chapterSchema, tools: helperTools, validateResult: (result, { input }) => results.validateChapter(result, { factIds: factIds(input.exportId) }) },
-		{ id: 'checker', instructions: prompts.instructions.checker, resultSchema: results.checkSchema, validateResult: (result, { input }) => results.validateCheck(result, input) },
+		...Object.values(formats).flatMap(format => format.workers.map(({ check, helpers: asks, ...worker }) => ({ ...worker, ...(asks ? { tools: helperTools } : {}), validateResult: (result, { input }) => check(result, input, store.get(input.exportId)) }))),
 	];
-	for (const worker of workers) ctx.cleanup(ctx.workers.register(worker));
+	const refused = new Map(); // task key -> the last correction sent back to the model, for the error message
+	for (const { validateResult, ...worker } of workers) {
+		const remember = async (result, context) => { try { await validateResult(result, context); } catch (error) { refused.set(context.input.key, error.message.split('\n- ')[1] ?? error.message); throw error; } };
+		ctx.cleanup(ctx.workers.register({ ...worker, validateResult: remember }));
+	}
 
 	/** One model task. Resolves with its accepted result or throws a message worth showing. */
 	async function ask(record, signal, worker, { prompt, input, model, maxTurns = 8, minutes = 20 }) {
 		if (signal.aborted) throw new Stopped();
 		record.calls += 1;
-		const task = ctx.workers.start(worker, { requestId: `${record.id}.${worker}.${crypto.randomUUID()}`, input: { exportId: record.id, ...input }, prompt, model, purpose: 'user', maxTurns, timeoutMs: minutes * MINUTE });
+		const key = `${record.id}.${worker}.${crypto.randomUUID()}`;
+		const task = ctx.workers.start(worker, { requestId: key, input: { exportId: record.id, key, ...input }, prompt, model, purpose: 'user', maxTurns, timeoutMs: minutes * MINUTE });
 		const cancel = () => ctx.workers.cancel(task.id);
 		signal.addEventListener('abort', cancel, { once: true });
 		try {
 			const outcome = await ctx.workers.wait(task.id);
 			if (outcome.status === 'succeeded') return outcome.result;
 			if (signal.aborted) throw new Stopped();
-			const reasons = { timeout: 'The model took too long.', max_turns: 'The model kept returning something unusable.', no_result: 'The model stopped without returning a result.' };
+			const reasons = { timeout: 'The model took too long.', max_turns: `The model kept returning something that breaks a rule${refused.has(key) ? `. The last time: ${refused.get(key)}` : '.'}`, no_result: 'The model stopped without returning a result.' };
 			throw new Error(reasons[outcome.error.code] ?? outcome.error.message);
-		} finally { signal.removeEventListener('abort', cancel); }
+		} finally { signal.removeEventListener('abort', cancel); refused.delete(key); }
 	}
 
 	async function readTopics(record, { signal, say }) {
@@ -169,40 +161,36 @@ function createExports({ ctx, store, helpers, guide }) {
 	async function makeOutline(record, { signal, say }, request) {
 		say(request ? 'Changing the outline' : 'Planning the outline');
 		if (!request) record.dropped = [];
-		const plan = await ask(record, signal, 'outline', {
-			prompt: prompts.outlinePrompt({ topics: topicFacts(record), recap: record.recap, found: record.found, note: record.note, current: request ? record.plan : null, feedback: request }),
-			model: record.models.writer,
-		});
+		const { worker, prompt } = formatOf(record).outline;
+		const plan = await ask(record, signal, worker, { prompt: prompt(record, request), model: record.models.writer });
 		record.dropped = [...new Set([...record.dropped, ...plan.corrections.map(each => each.wrong)])];
 		record.plan = { ...plan, approved: false };
 		record.title = plan.title;
 		record.chapters = [];
 	}
 
-	async function writeChapter(record, { signal, say }, { index, request }) {
+	async function writePiece(record, { signal, say }, { index, request, slide }) {
 		const chapter = record.chapters[index];
-		const spec = record.plan.chapters[index];
-		const kept = new Set(record.plan.chapters.flatMap(each => each.topics));
-		const facts = topicFacts(record).filter(topic => kept.has(topic.id));
-		const topics = spec.topics.length ? facts.filter(topic => spec.topics.includes(topic.id)) : facts;
-		const limit = spec.topics.length ? spec.topics.length * WORDS_PER_TOPIC : TOUR_WORDS;
-		const number = `chapter ${index + 1}`;
-		const shared = () => ({ plan: record.plan, index, topics, recap: record.recap, found: record.found, note: record.note, limit, earlier: record.chapters.slice(0, index).map((each, at) => ({ title: record.plan.chapters[at].title, content: each.content })).filter(each => each.content) });
-		const write = extra => ask(record, signal, 'writer', { prompt: prompts.writePrompt({ ...shared(), ...extra }), model: record.models.writer, input: { purpose: 'write' }, maxTurns: 12, minutes: 45 });
-		const check = async content => {
-			const byCode = lint(content, { facts: allFacts(record), limit, needsFigure: !!spec.figure.trim() });
-			const { problems } = await ask(record, signal, 'checker', { prompt: prompts.checkPrompt({ ...shared(), topics: facts, content }), model: record.models.writer, input: { blockCount: content.blocks.length } });
-			return { byCode, byModel: problems };
-		};
+		const piece = formatOf(record).piece(record, index);
 		const draft = chapter.draft ??= { step: 'write' };
+		const write = extra => ask(record, signal, piece.writer, { prompt: piece.writePrompt(extra), model: record.models.writer, input: { purpose: 'write', ...piece.writeInput(extra) }, maxTurns: 12, minutes: 45 });
+		// After a change to one slide, the checks stay on that slide. Nobody asked for the others to be touched.
+		const ours = problems => (draft.only ? problems.filter(each => draft.only.includes(each.block)) : problems);
+		const check = async content => {
+			const byCode = ours(piece.lint(content));
+			const { problems } = await ask(record, signal, piece.checker, { prompt: piece.checkPrompt(content), model: record.models.writer, input: { blockCount: piece.blockCount(content) } });
+			return { byCode, byModel: ours(problems) };
+		};
 		if (draft.step === 'write') {
-			say(request ? `Changing ${number}` : `Writing ${number}`);
-			draft.content = await write(request ? { current: chapter.content, request } : {});
+			say(request ? `Changing ${piece.name}` : `Writing ${piece.name}`);
+			const content = await write(request ? { current: chapter.content, request, slide } : {});
+			draft.content = request ? piece.merge(chapter.content, content, slide ? [slide] : null) : content;
+			draft.only = slide ? piece.changes(chapter.content, draft.content) : null;
 			draft.step = 'check';
 			store.save(record);
 		}
 		if (draft.step === 'check') {
-			say(`Checking ${number}`);
+			say(`Checking ${piece.name}`);
 			const { byCode, byModel } = await check(draft.content);
 			draft.problems = [...byCode, ...byModel];
 			draft.recheck = byModel.some(each => each.kind === 'fact');
@@ -210,29 +198,43 @@ function createExports({ ctx, store, helpers, guide }) {
 			store.save(record);
 		}
 		if (draft.step === 'fix') {
-			say(`Fixing ${number}`);
+			say(`Fixing ${piece.name}`);
 			draft.fixed = draft.problems.length;
-			draft.content = await write({ current: draft.content, problems: draft.problems });
+			draft.content = piece.merge(draft.content, await write({ current: draft.content, problems: draft.problems }), draft.problems.every(each => each.block) ? draft.problems.map(each => each.block) : null);
 			draft.step = 'recheck';
 			store.save(record);
 		}
 		if (draft.step === 'recheck') {
 			// A wrong fact is worth a second look by the model. An unclear sentence is not.
 			if (draft.recheck) {
-				say(`Checking ${number} again`);
+				say(`Checking ${piece.name} again`);
 				const { byCode, byModel } = await check(draft.content);
 				draft.problems = [...byCode, ...byModel];
-			} else draft.problems = lint(draft.content, { facts: allFacts(record), limit, needsFigure: !!spec.figure.trim() });
+			} else draft.problems = ours(piece.lint(draft.content));
 		}
+		// What the checks said about the slides that stayed is still true, unless the numbering moved.
+		if (draft.only && piece.blockCount(draft.content) === piece.blockCount(chapter.content)) draft.problems = [...chapter.problems.filter(each => !draft.only.includes(each.block)), ...draft.problems ?? []];
 		if (chapter.content) chapter.previous = { content: chapter.content, problems: chapter.problems, fixed: chapter.fixed };
 		Object.assign(chapter, { content: draft.content, problems: draft.problems ?? [], fixed: draft.fixed ?? 0 });
 		delete chapter.draft;
 	}
 
+	/** Writes one piece, or with `rest` every piece that is still missing. */
+	async function writePieces(record, tools, job) {
+		for (;;) {
+			await writePiece(record, tools, job);
+			const next = record.chapters.findIndex(each => !each.content);
+			if (!job.rest || next < 0) return;
+			job.index = next;
+			store.save(record);
+			changed(record.id);
+		}
+	}
+
 	const jobs = {
 		async prepare(record, tools) { await readTopics(record, tools); await lookUp(record, tools); await makeOutline(record, tools); },
 		outline: (record, tools, job) => makeOutline(record, tools, job.request),
-		chapter: writeChapter,
+		chapter: writePieces,
 	};
 
 	/** Starts a job and returns at once. The record says what is left if it doesn't finish. */
@@ -269,9 +271,10 @@ function createExports({ ctx, store, helpers, guide }) {
 	};
 
 	return {
-		create({ selection, note, models, helpers: wanted }) {
+		create({ kind = 'refresher', brief = null, selection, note, models, helpers: wanted }) {
 			const { topics, recap, sources } = selectTopics(selection, id => ctx.learning.getSession(id));
 			const record = store.create({
+				kind, ...(brief ? { brief } : {}), ...formats[kind].prepare?.(sources),
 				title: topics.length === 1 ? topics[0].title : `${topics[0].title} and ${topics.length - 1} more`,
 				topics, recap, note, models, helpers: wanted, helperLog: [], found: [], lookedUp: false, notice: null,
 				sheets: {}, dropped: [], plan: null, chapters: [], job: null, error: null, calls: 0,
@@ -284,39 +287,34 @@ function createExports({ ctx, store, helpers, guide }) {
 			if (!record.plan || record.plan.approved) throw new Error('This outline can no longer be changed.');
 			run(record, { type: 'outline', request });
 		},
-		/** The reader's own renames, moves and removals, then approval. */
-		approve(id, { title, chapters }) {
+		/** Takes the reader's own edits to the outline and starts writing. */
+		approve(id, edits) {
 			const record = idle(id);
 			if (!record.plan || record.plan.approved) throw new Error('This outline has already been approved.');
-			const next = chapters.map(({ from, title: name }) => {
-				const chapter = record.plan.chapters[from];
-				if (!chapter) throw new Error('That chapter is not in the outline.');
-				return { ...chapter, title: name.trim() || chapter.title };
-			});
-			if (!next.length) throw new Error('Keep at least one chapter.');
+			const { chapters } = edits;
+			if (!chapters.length) throw new Error('Keep at least one chapter.');
+			if (chapters.some(({ from }) => !record.plan.chapters[from])) throw new Error('That chapter is not in the outline.');
 			if (new Set(chapters.map(each => each.from)).size !== chapters.length) throw new Error('A chapter appears twice.');
-			const kept = new Set(next.flatMap(chapter => chapter.topics));
-			const problems = results.outlineProblems(next, record.topics.filter(topic => kept.has(topic.id)));
-			if (problems.length) throw new Error(problems.join('\n'));
-			record.plan = { ...record.plan, title: title.trim() || record.plan.title, chapters: next, approved: true };
+			const format = formatOf(record);
+			record.plan = { ...format.approve(record, edits), approved: true };
 			record.title = record.plan.title;
-			record.chapters = next.map(() => ({ content: null, problems: [], fixed: 0 }));
+			record.chapters = Array.from({ length: format.pieces(record.plan) }, () => ({ content: null, problems: [], fixed: 0 }));
 			run(record, { type: 'chapter', index: 0 });
 		},
-		write(id, index) {
+		write(id, index, rest = false) {
 			const record = idle(id);
 			const chapter = chapterOf(record, index);
 			if (chapter.content) throw new Error('This chapter is already written.');
 			if (record.chapters.slice(0, index).some(each => !each.content)) throw new Error('Write the earlier chapters first, because this one builds on them.');
-			run(record, { type: 'chapter', index });
+			run(record, { type: 'chapter', index, ...(rest ? { rest } : {}) });
 		},
-		change(id, index, request) {
+		change(id, index, request, slide) {
 			const record = idle(id);
 			const chapter = chapterOf(record, index);
 			if (!chapter.content) throw new Error('This chapter is not written yet.');
 			if (!request.trim()) throw new Error('Say what you want changed.');
 			delete chapter.draft; // an unfinished change is replaced by this one
-			run(record, { type: 'chapter', index, request: request.trim() });
+			run(record, { type: 'chapter', index, request: request.trim(), ...(slide ? { slide } : {}) });
 		},
 		/** Swaps a chapter with its previous version, so it can be undone too. */
 		swap(id, index) {
@@ -344,7 +342,7 @@ function createExports({ ctx, store, helpers, guide }) {
 			changed(id);
 		},
 		stop(id) { running.get(id)?.controller.abort(); },
-		list: () => store.list().map(record => ({ id: record.id, title: record.title, createdAt: record.createdAt, topics: record.topics.length, state: stateOf(record) })),
+		list: () => store.list().map(record => ({ id: record.id, kind: record.kind ?? 'refresher', title: record.title, createdAt: record.createdAt, topics: record.topics.length, state: stateOf(record) })),
 		view(id) {
 			const record = store.get(id);
 			const facts = Object.fromEntries(allFacts(record).map(fact => [fact.id, {
@@ -356,7 +354,7 @@ function createExports({ ctx, store, helpers, guide }) {
 				return { was: record.sheets[topic]?.facts[number - 1]?.claim, now: answer.claim, helper: answer.helper, at: answer.at };
 			}));
 			return {
-				id, title: record.title, createdAt: record.createdAt, state: stateOf(record), activity: running.get(id)?.activity ?? null, error: record.error, notice: record.notice, calls: record.calls, canDismiss: !running.has(id) && canDismiss(record),
+				id, kind: record.kind ?? 'refresher', brief: record.brief, title: record.title, createdAt: record.createdAt, state: stateOf(record), activity: running.get(id)?.activity ?? null, error: record.error, notice: record.notice, calls: record.calls, canDismiss: !running.has(id) && canDismiss(record),
 				topics: record.topics.map(({ id: key, title, lesson, after }) => ({ id: key, title, lesson, after })),
 				workplace: [...new Map(record.topics.flatMap(topic => record.sheets[topic.id]?.workplace ?? []).map(each => [each.name, each])).values()], replaced, questionsAsked: record.helperLog.length,
 				plan: record.plan, chapters: record.chapters.map(({ content, problems, fixed, previous }) => ({ content, problems, fixed, hasPrevious: !!previous })), facts,
@@ -383,4 +381,4 @@ function createExports({ ctx, store, helpers, guide }) {
 	}
 }
 
-module.exports = { createExports, selectTopics, topicFacts, allFacts };
+module.exports = { createExports, selectTopics };

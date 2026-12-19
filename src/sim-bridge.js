@@ -3,7 +3,8 @@
 //   out: le-size {width,height}    the simulator's natural size, for scaling
 //   out: le-key {key}              slide keys pressed while the simulator has focus
 //   in:  le-snapshot {id,scale,part} -> out: le-snapshot {id,png,width,height} or {id,error}
-//        part "figure" keeps only the largest drawing; anything else keeps the whole simulator
+//        part "figure": the largest drawing. "view": the drawing that fills most of what is
+//        scrolled into view, or that view itself. Anything else: the whole simulator
 (function () {
 	var send = function (message) { try { parent.postMessage(message, "*"); } catch (e) { /* no parent */ } };
 	function size() {
@@ -47,18 +48,24 @@
 			else if (tag === "option") { if (x.selected) y.setAttribute("selected", ""); else y.removeAttribute("selected"); }
 		}
 	}
-	// The largest canvas or SVG on show: usually the thing worth looking at.
-	function mainFigure() {
+	// The canvas or SVG that covers most area, counting only its visible part when inView is set.
+	function mainFigure(inView) {
 		var best = null, area = 0;
 		document.querySelectorAll("canvas,svg").forEach(function (n) {
 			var b = n.getBoundingClientRect(), a = b.width * b.height;
-			if (a > area && !(n.parentElement && n.parentElement.closest("svg"))) { best = b; area = a; }
+			if (b.width < 200 || b.height < 60 || (n.parentElement && n.parentElement.closest("svg"))) return;
+			if (inView) a = Math.max(0, Math.min(b.right, innerWidth) - Math.max(b.left, 0)) * Math.max(0, Math.min(b.bottom, innerHeight) - Math.max(b.top, 0));
+			if (a > area) { best = b; area = a; }
 		});
-		return best && best.width >= 200 && best.height >= 60
-			? { x: best.left + scrollX, y: best.top + scrollY, width: Math.ceil(best.width), height: Math.ceil(best.height) } : null;
+		return best && { x: best.left + scrollX, y: best.top + scrollY, width: Math.ceil(best.width), height: Math.ceil(best.height) };
+	}
+	function area(part, whole) {
+		if (part === "figure") return mainFigure(false) || whole;
+		if (part === "view") return mainFigure(true) || { x: scrollX, y: scrollY, width: document.documentElement.clientWidth, height: innerHeight };
+		return whole;
 	}
 	async function snapshot(scale, part) {
-		var s = size(), box = (part === "figure" && mainFigure()) || { x: 0, y: 0, width: s.width, height: s.height }, copy = document.documentElement.cloneNode(true);
+		var s = size(), box = area(part, { x: 0, y: 0, width: s.width, height: s.height }), copy = document.documentElement.cloneNode(true);
 		copyState(document.documentElement, copy);
 		copy.querySelectorAll("script,style,link,noscript").forEach(function (n) { n.remove(); });
 		var style = document.createElement("style");

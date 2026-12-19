@@ -22,39 +22,53 @@ const STOCK = [
 ];
 // The writer types marks as characters, but the reader sees coloured cells.
 const MARKS = /\b(?:starred|crossed) (?:cells?|rows?|slots?|bars?|marks?)\b|\basterisks?\b|\b(?:the|a|each) stars?\b(?! topolog)/i;
-const DOUBT = /\b(?:verif|unverified|confirm|not (?:settled|certain|checked)|unsure|disagree|check (?:it|this|the|that|with))/i;
+const DOUBT = /\b(?:verif|unverified|confirm|not (?:settled|certain|checked)|unsure|disagree|check (?:it|this|the|that|with)|needs? (?:a |to be )?check)/i;
 // A measured value that ends a clause with no unit: "It manages 4.0." Lists and ranges put the unit at the end.
 const BARE = /(?<!\b(?:section|table|figure|version|page|gen|pcie|axi) )(?<![\w.])\d+\.\d+(?=[.,;:)]?(?:\s|$))(?! *[A-Za-z%×·→]|,? *(?:(?:and|or) +)?\d)/gi;
+const DIGITS = 'zero|one|two|three|four|five|six|seven|eight|nine';
+// "five point one" is hard to find in notes, and it hides a missing unit.
+const SPELLED = new RegExp(`\\b(?:${DIGITS}|ten|eleven|twelve|\\w+teen|\\w+ty(?:[- ](?:${DIGITS}))?) point (?:${DIGITS})\\b`, 'gi');
 const prose = text => text.replace(/```[\s\S]*?```|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|`[^`\n]+`|^\s*\|.*$/gm, ' ');
 const FILE = /\b[\w./-]*\w\.(?:tcl|xdc|xpr|bd|cpp|hpp|cc|c|h|py|sv|svh|vhd|v|json|ya?ml|toml|cfg|ini|sh|rs|go|js|ts|md|txt)\b/g;
 
 const proseOf = chapter => chapter.blocks.map((block, index) => ({ index: index + 1, text: block.type === 'figure' ? block.figure.caption : block.text, facts: block.facts ?? [], type: block.type }));
 const countWords = chapter => chapter.blocks.filter(block => block.type === 'text').reduce((sum, block) => sum + (block.text.match(/\S+/g) ?? []).length, 0);
 
-/** facts: every fact the chapter could use. limit: most words allowed. */
-function lint(chapter, { facts, limit, needsFigure }) {
+/**
+ * Faults in wording that hold for any output. Each piece has its block number, text and cited facts.
+ * facts: every fact the writer could use. drawn: there is a figure made of marked cells.
+ * quoted: other material the text may take names from.
+ * A piece may bring its own `talk` patterns, since a presenter may well ask the room for a guess.
+ */
+function textProblems(pieces, { facts, drawn, quoted = '' }) {
 	const problems = [];
 	const at = (block, quote, problem) => problems.push({ block, quote, problem });
-	const pieces = [
-		...proseOf(chapter),
-		{ index: 0, text: `${chapter.card.idea}\n${chapter.card.rule}\n${chapter.card.when}`, facts: chapter.card.facts },
-		{ index: 0, text: `${chapter.question.ask}\n${chapter.question.answer}`, facts: chapter.question.facts },
-	];
-	const drawn = chapter.blocks.some(block => block.type === 'figure' && block.figure.kind !== 'flow');
-	const known = facts.map(fact => `${fact.claim} ${fact.check ?? ''}`).join('\n');
-	const doubtful = new Set(facts.filter(fact => fact.certainty === 'unverified').map(fact => fact.id));
+	const known = facts.map(fact => `${fact.claim} ${fact.check ?? ''} ${fact.evidence ?? ''}`).join('\n') + quoted;
+	const doubtful = new Map(facts.filter(fact => fact.certainty === 'unverified').map(fact => [fact.id, fact.claim]));
 	pieces.forEach((piece, position) => {
-		for (const pattern of LESSON_TALK) { const hit = piece.text.match(pattern); if (hit) at(piece.index, hit[0], 'This refers to the lesson. Write as if no lesson existed.'); }
+		for (const pattern of piece.talk ?? LESSON_TALK) { const hit = piece.text.match(pattern); if (hit) at(piece.index, hit[0], 'This refers to the lesson. Write as if no lesson existed.'); }
 		for (const pattern of STOCK) { const hit = piece.text.match(pattern); if (hit) at(piece.index, hit[0], 'This is a stock phrase. Say the thing directly.'); }
 		const symbol = drawn && piece.text.match(MARKS);
 		if (symbol) at(piece.index, symbol[0], 'The reader sees coloured cells, not this symbol. Name what the mark means.');
 		for (const number of prose(piece.text).match(BARE) ?? []) at(piece.index, number, 'This number has no unit.');
+		for (const number of new Set(piece.text.match(SPELLED) ?? [])) at(piece.index, number, 'Write this number in digits with its unit.');
 		for (const name of new Set(piece.text.match(FILE) ?? [])) if (!known.includes(name)) at(piece.index, name, 'This file name is in none of the facts.');
 		const unsure = piece.facts.filter(id => doubtful.has(id));
 		// The doubt may be spelled out in the paragraph itself or the one right after it.
 		const nearby = `${piece.text}\n${piece.index ? pieces[position + 1]?.text ?? '' : ''}`;
-		if (unsure.length && !DOUBT.test(nearby)) at(piece.index, unsure.join(', '), 'This rests on an unverified fact but reads as settled. Say it still needs checking, or leave it out.');
+		if (unsure.length && !DOUBT.test(nearby)) at(piece.index, unsure.map(id => doubtful.get(id)).join(' '), 'This is unverified, but the text reads as if it were settled. Say it still needs checking, or leave it out.');
 	});
+	return problems;
+}
+
+/** facts: every fact the chapter could use. limit: most words allowed. */
+function lint(chapter, { facts, limit, needsFigure }) {
+	const problems = textProblems([
+		...proseOf(chapter),
+		{ index: 0, text: `${chapter.card.idea}\n${chapter.card.rule}\n${chapter.card.when}`, facts: chapter.card.facts },
+		{ index: 0, text: `${chapter.question.ask}\n${chapter.question.answer}`, facts: chapter.question.facts },
+	], { facts, drawn: chapter.blocks.some(block => block.type === 'figure' && block.figure.kind !== 'flow') });
+	const at = (block, quote, problem) => problems.push({ block, quote, problem });
 	const leadIns = chapter.blocks.filter(block => block.type === 'text').reduce((sum, block) => sum + (block.text.match(/^\s*(?:[-*]|\d+\.)\s+\*\*[^*\n]+\*\*\s*[:.–—-]?/gm) ?? []).length, 0);
 	if (leadIns > 1) at(0, `${leadIns} bullets`, 'Bullets with bold lead-ins read as machine-written. Use a paragraph.');
 	const length = countWords(chapter);
@@ -64,4 +78,4 @@ function lint(chapter, { facts, limit, needsFigure }) {
 	return problems;
 }
 
-module.exports = { lint, countWords };
+module.exports = { lint, textProblems, countWords };

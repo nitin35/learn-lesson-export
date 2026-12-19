@@ -212,7 +212,7 @@ Skip the visual rather than add a decorative one.
 
 **Bullets.** Two to four, at most 10 words each, as cues rather than sentences. Put a number on the slide if people need to remember it. Keep everything else in the notes.
 
-**Notes are for speaking.** Use the headings Say, Ask, Show, Watch for, Next, Time, and leave out any that don't apply.
+**Notes are for speaking.** Use the headings Say, Ask, Show, Watch for, Next, Time, and leave out any that don't apply. Write numbers in digits with their units, so the presenter can find them while talking.
 
 - *Say* is 60 to 150 words of natural speech. It adds the reasoning that the slide leaves out and does not read the bullets aloud.
 - *Ask* gives the question, the answer people usually offer first, and how long to wait.

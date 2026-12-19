@@ -31,9 +31,7 @@ const outlineSchema = object({
 });
 
 const marks = '#*x.';
-const figure = object({
-	kind: pick('steps', 'timeline', 'flow'),
-	caption: text,
+const figureFields = {
 	key: list(object({ mark: pick('#', '*', 'x'), means: text })),
 	rows: list(object({ label: text, marks: text, values: list({ type: 'string' }), note: { type: 'string' } }, ['values', 'note'])),
 	unit: text,
@@ -41,7 +39,8 @@ const figure = object({
 	lanes: list(object({ label: text, spans: list(object({ from: { type: 'number' }, to: { type: 'number' }, label: { type: 'string' }, mark: pick('#', '*', 'x') })) })),
 	boxes: list(object({ id: text, label: text })),
 	arrows: list(object({ from: text, to: text, label: { type: 'string' } }, ['label'])),
-}, ['key', 'rows', 'unit', 'length', 'lanes', 'boxes', 'arrows']);
+};
+const figure = object({ kind: pick('steps', 'timeline', 'flow'), caption: text, ...figureFields }, Object.keys(figureFields));
 
 const chapterSchema = object({
 	blocks: list(object({ type: pick('heading', 'text', 'figure'), text, facts: list(text), figure }, ['text', 'facts', 'figure'])),
@@ -82,11 +81,11 @@ function validateLookup(result, { factIds, helpers }) {
 }
 
 /** Problems with the order or coverage of an outline. Also used on the reader's own edits. */
-function outlineProblems(chapters, topics) {
+function outlineProblems(chapters, topics, { tour = true } = {}) {
 	const problems = [];
 	const place = new Map();
 	chapters.forEach((chapter, index) => {
-		if (!chapter.topics.length && index > 0) problems.push(`Chapter ${index + 1} has no topics. Only the first chapter, a quick tour, may have none.`);
+		if (!chapter.topics.length && (index > 0 || !tour)) problems.push(tour ? `Chapter ${index + 1} has no topics. Only the first chapter, a quick tour, may have none.` : `"${chapter.title}" has no topics.`);
 		chapter.topics.forEach((id, position) => {
 			const topic = topics.find(each => each.id === id);
 			if (!topic) problems.push(`There is no topic ${id}.`);
@@ -182,6 +181,7 @@ function validateCheck(result, { blockCount }) {
 }
 
 module.exports = {
+	schema: { text, list, object, pick, figureFields }, reject,
 	sheetSchema, lookupSchema, outlineSchema, chapterSchema, checkSchema,
 	validateSheet, validateLookup, validateOutline, validateChapter, validateCheck, outlineProblems, figureProblems,
 };

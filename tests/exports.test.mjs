@@ -1,64 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import os from 'node:os';
-import path from 'node:path';
-import { createRequire } from 'node:module';
-import { lesson } from './lesson.mjs';
-const require = createRequire(import.meta.url);
-const { createStore } = require('../src/store.cjs');
-const { createExports } = require('../src/exports.cjs');
-const guide = fs.readFileSync(new URL('../docs/writing-guide.md', import.meta.url), 'utf8');
+import { setup, sheet } from './host.mjs';
 
-const sheet = title => ({ facts: [{ claim: `${title} fact one.`, certainty: 'established', sources: ['S1'] }, { claim: `${title} doubtful.`, certainty: 'unverified', sources: ['S1'], check: 'Read the manual' }], misconceptions: [], examples: [], workplace: [{ name: 'ddr_map.tcl', about: 'map', ours: true }], questions: [], gaps: [] });
 const plan = chapters => ({ title: 'Memory, again', angle: 'a', otherAngle: 'b', example: 'c', corrections: [], chapters: chapters.map(topics => ({ title: `About ${topics.join(' ')}`, topics, opens: 'o', explains: 'e', figure: '' })) });
 const chapter = (text, facts = ['T1.1']) => ({ blocks: [{ type: 'text', text, facts }], card: { idea: 'i', rule: 'r', when: 'w', facts: [] }, question: { ask: 'a', answer: 'b', facts: [] }, gaps: [] });
 const clean = { problems: [] };
 
-/** A stand-in for LearnHarness: `answer` plays the model, and real validators run on what it returns. */
-function setup(answer, { helper, directory = fs.mkdtempSync(path.join(os.tmpdir(), 'lesson-export-')) } = {}) {
-	const workers = new Map();
-	const tasks = new Map();
-	const calls = [];
-	const closing = new AbortController();
-	let counts = {};
-	const ctx = {
-		dataDirectory: directory, signal: closing.signal, cleanup() {}, events: { emit() {} },
-		learning: { directory, getSession: id => (id === 'chat_one' ? lesson() : null) },
-		workers: {
-			register: worker => { workers.set(worker.id, worker); return () => {}; },
-			start(id, options) {
-				const worker = workers.get(id);
-				const controller = new AbortController();
-				const context = { taskId: `t${tasks.size}`, input: options.input, signal: controller.signal };
-				const turn = counts[id] = (counts[id] ?? 0) + 1;
-				calls.push({ id, prompt: options.prompt, model: options.model });
-				const stopped = new Promise(resolve => controller.signal.addEventListener('abort', () => resolve({ status: 'cancelled', error: { code: 'cancelled', message: 'x' } })));
-				const work = (async () => {
-					await null;
-					try {
-						const result = await answer(id, { turn, ...options, tools: worker.tools?.(context) ?? [] });
-						await worker.validateResult(result, context);
-						return { status: 'succeeded', result };
-					} catch (error) { return { status: 'failed', error: { code: 'run_error', message: error.message } }; }
-				})();
-				tasks.set(context.taskId, { outcome: Promise.race([stopped, work]), controller });
-				return { id: context.taskId };
-			},
-			wait: id => tasks.get(id).outcome,
-			cancel: id => tasks.get(id).controller.abort(),
-		},
-	};
-	const helpers = { list: () => ({ available: true, helpers: helper ? [{ name: 'workspace' }] : [] }), createTools: options => (helper ? [{ name: 'workspace', execute: input => helper(input, options) }] : []) };
-	const store = createStore(directory);
-	const work = createExports({ ctx, store, helpers, guide });
-	const until = async (id, ...states) => {
-		for (let i = 0; i < 400; i++) { const view = work.view(id); if (states.includes(view.state)) return view; await new Promise(done => setTimeout(done, 2)); }
-		assert.fail(`still ${work.view(id).state}`);
-	};
-	const start = (topicIds = ['row', 'bank'], extra = {}) => work.create({ selection: [{ sessionId: 'chat_one', topicIds }], note: '', models: { writer: { provider: 'p', id: 'strong' }, facts: { provider: 'p', id: 'cheap' } }, helpers: [], ...extra });
-	return { work, calls, store, directory, until, start, closing, reset: () => { counts = {}; } };
-}
 const approveAll = (work, id) => work.approve(id, { title: '', chapters: work.view(id).plan.chapters.map((_, from) => ({ from, title: '' })) });
 const usual = (worker, { turn, prompt }) => ({
 	sheet: () => sheet(prompt.match(/Topic: (.*)/)[1]), outline: () => plan([['T1'], ['T2']]), writer: () => chapter(`Chapter text ${turn}.`), checker: () => clean,

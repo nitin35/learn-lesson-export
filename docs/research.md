@@ -63,7 +63,9 @@ Versions and licences are from npm on 2026-12-13.
 | [pptx-automizer](https://github.com/singerla/pptx-automizer) 0.9.4, MIT | **Not chosen.** It is made for filling templates, but needs Node. In my test it carried over slides, charts and notes, but I couldn't get it to attach slides to the template's own layout, and it left behind notes from the template's deleted slides. |
 | [JSZip](https://stuk.github.io/jszip/), MIT or GPLv3 | **Use, with our own code, for templates.** A short prototype attached slides to the right layout in two sample templates, removed the old slides and notes, and fixed the line breaks in notes. Every internal link in both files resolved. I viewed the slides with macOS Quick Look, not PowerPoint. Quick Look shows no PptxGenJS charts, with or without a template, so charts still need a check by eye. |
 | [reveal.js](https://revealjs.com/speaker-view) 6.0.2, MIT | **Use.** About 240 KB for the core script, styles and notes plugin, before a theme. |
-| Mermaid 12.4.1 and KaTeX 0.19.1, MIT | **Use.** Same notation as the lessons. |
+| KaTeX 0.19.1, MIT | **Use.** Same notation as the lessons. It can also report a formula's height without a browser, which is how slides fit an equation. |
+| Mermaid 12.4.1, MIT | **Refreshers only,** where LearnHarness draws it. Too large to put in every deck. |
+| [dagre](https://github.com/dagrejs/dagre) 3.1.5, MIT | **Use on slides** to place boxes and arrows. Our own code draws them, so the same positions can become PowerPoint shapes. |
 | Marp 4.4.0 and Slidev 53.2.1, MIT | Not needed. Good for hand-written Markdown decks, but they add a build step or fit our fixed slide types less well. |
 | dom-to-pptx 2.1.3, MIT | Not chosen. Converting web pages to PowerPoint is harder to keep tidy than writing both from one source. Not tested. |
 | mathml2omml 0.5.0, LGPL-3.0 | Later, if editable PowerPoint equations matter. Check the licence fit first. |

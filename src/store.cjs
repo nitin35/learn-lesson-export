@@ -50,6 +50,9 @@ function createStore(directory) {
 			write(fileFor(record.id), record);
 		},
 		sources: id => read(fileFor(id, '.sources')) ?? {},
+		/** Still pictures of simulators, by simulator id. Kept apart because they are large and change on their own. */
+		views: id => read(fileFor(id, '.views')) ?? {},
+		saveView(id, sim, view) { write(fileFor(id, '.views'), { ...this.views(id), [sim]: view }); },
 		sheet: key => read(path.join(sheetsDir, `${key}.json`)),
 		saveSheet: (key, sheet) => write(path.join(sheetsDir, `${key}.json`), sheet),
 		settings: () => read(path.join(directory, 'settings.json')) ?? {},

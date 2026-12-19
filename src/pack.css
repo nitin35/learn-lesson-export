@@ -1,0 +1,21 @@
+body { max-width: 820px; margin: 0 auto; padding: 48px 32px 96px; background: #fff; color: #14212b; font: 400 16px/1.55 "LE Plex Sans", "Helvetica Neue", Arial, sans-serif; }
+h1 { margin: 0 0 6px; font-size: 32px; line-height: 1.2; letter-spacing: -.015em; }
+h2 { margin: 56px 0 14px; font-size: 22px; }
+h3 { margin: 0 0 8px; font-size: 18px; line-height: 1.35; }
+p { margin: 0 0 10px; }
+code { font-family: "LE Plex Mono", Menlo, monospace; font-size: .92em; }
+.dim, .where { color: #566672; }
+.where { font-size: 14px; }
+table.run { width: 100%; border-collapse: collapse; }
+table.run th, table.run td { padding: 7px 12px 7px 0; border-bottom: 1px solid #d3dae0; text-align: left; vertical-align: baseline; }
+table.run th { color: #566672; font-size: 14px; font-weight: 600; }
+table.run .n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.page { display: grid; grid-template-columns: 304px minmax(0, 1fr); gap: 24px; padding: 26px 0; border-top: 1px solid #d3dae0; break-inside: avoid; }
+.thumb { width: 304px; height: 171px; overflow: hidden; border: 1px solid #d3dae0; }
+.thumb .le-slide { transform: scale(.2375); transform-origin: 0 0; }
+dl.notes { margin: 0; } dl.notes dt { margin-top: 10px; font-size: 14px; font-weight: 600; } dl.notes dt:first-child { margin-top: 0; } dl.notes dd { margin: 0; }
+.faq { margin-bottom: 26px; break-inside: avoid; }
+.check li { margin-bottom: 10px; }
+@media print { body { padding: 0; font-size: 11pt; } h2 { break-after: avoid; } }
+@media (max-width: 700px) { .page { grid-template-columns: 1fr; } }
+@media (max-width: 560px) { .run th:nth-child(3), .run td:nth-child(3) { display: none; } }

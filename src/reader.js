@@ -1,15 +1,16 @@
 import { h, guarded, named, plural, scope } from './dom.js';
+import { createDeckView } from './deck-view.js';
 
 const CERTAINTY = { established: 'Established', inferred: 'Inferred', unverified: 'Not verified' };
 
-/** One refresher: its progress, then its outline until approved, then its chapters. */
+/** One export: its progress, then its outline until approved, then its chapters or slides. */
 export function mountExport(root, { ctx, signal, id, home }) {
 	const ui = ctx.ui;
 	const header = h('div');
 	const status = h('div', { class: 'le-status' });
 	const error = h('p', { class: 'le-error', role: 'alert' });
 	const body = h('div');
-	root.append(h('button', { type: 'button', class: 'le-link', onclick: home }, '← All refreshers'), header, status, error, body);
+	root.append(h('button', { type: 'button', class: 'le-link', onclick: home }, '← All exports'), header, status, error, body);
 	const act = (operation, input = {}) => guarded(error, async () => { await ctx.call(operation, { id, ...input }); await refresh(); });
 
 	// Parts are redrawn only when what they show has changed, so typing and reading position survive updates.
@@ -34,8 +35,8 @@ export function mountExport(root, { ctx, signal, id, home }) {
 		part(status, 'status', [view.state, view.activity, view.error, view.notice, view.canDismiss], (place, live) => drawStatus(place, live, view));
 		const approved = view.plan?.approved;
 		if (body.dataset.mode !== (approved ? 'read' : 'outline')) { for (const key of [...parts.keys()]) if (!['header', 'status'].includes(key)) { parts.get(key).scope.end(); parts.delete(key); } body.replaceChildren(); body.dataset.mode = approved ? 'read' : 'outline'; }
-		if (approved) drawChapters(view);
-		else part(body, 'outline', [view.plan, view.state === 'working', view.replaced], (place, live) => { if (view.plan) drawOutline(place, live, view); });
+		if (approved) (view.kind === 'deck' ? deck.drawSlides : drawChapters)(view);
+		else part(body, 'outline', [view.plan, view.state === 'working', view.replaced], (place, live) => { if (view.plan) (view.kind === 'deck' ? deck.drawOutline : drawOutline)(place, live, view); });
 	}
 
 	function button(place, live, label, onClick, props = {}) {
@@ -64,6 +65,19 @@ export function mountExport(root, { ctx, signal, id, home }) {
 		const row = h('div', { class: 'le-row le-ask' });
 		place.append(row);
 		const send = button(row, live, action, () => onSend(value.trim())(), { disabled: true });
+	}
+
+	/** Facts a helper agent found to be different now. */
+	function drawReplaced(place, view) {
+		if (!view.replaced.length) return;
+		place.append(h('h2', {}, 'What changed since the lesson'), h('ul', {}, ...view.replaced.map(each => h('li', {}, `${each.now} `, h('span', { class: 'le-muted' }, `The lesson said: ${each.was} (${each.helper}, ${new Date(each.at).toLocaleDateString()})`)))));
+	}
+
+	/** What is left to write, as one step or all of it. */
+	function drawWrite(place, live, view, index, name) {
+		const box = place.appendChild(h('div', { class: 'le-row' }));
+		button(box, live, `Write ${name}`, act('write', { index }), { variant: 'default', size: 'default' });
+		if (view.chapters.length - index > 1) button(box, live, 'Write everything that\'s left', act('write', { index, rest: true }), { size: 'default' });
 	}
 
 	function drawOutline(place, live, view) {
@@ -100,9 +114,7 @@ export function mountExport(root, { ctx, signal, id, home }) {
 			}));
 		};
 		drawRows();
-		if (view.replaced.length) {
-			place.append(h('h2', {}, 'What changed since the lesson'), h('ul', {}, ...view.replaced.map(each => h('li', {}, `${each.now} `, h('span', { class: 'le-muted' }, `The lesson said: ${each.was} (${each.helper}, ${new Date(each.at).toLocaleDateString()})`)))));
-		}
+		drawReplaced(place, view);
 		if (view.workplace.length) {
 			place.append(h('h2', {}, 'Real names it may use'), h('ul', {}, ...view.workplace.map(each => h('li', {}, h('strong', {}, each.name), ` ${each.about}${each.ours ? '' : ' (not yours)'}`))));
 		}
@@ -134,7 +146,7 @@ export function mountExport(root, { ctx, signal, id, home }) {
 					field(more, live, `What to change in chapter ${index + 1}`, 2, 'For example: too slow at the start, or use a DMA example.', 'Change this chapter', request => act('change', { index, request }));
 					if (chapter.hasPrevious) button(more.lastElementChild, live, 'Swap with the earlier version', act('swap', { index }), { variant: 'ghost' });
 				} else if (ready && view.state !== 'stopped') {
-					if (!busy) button(box, live, `Write chapter ${index + 1}`, act('write', { index }), { variant: 'default', size: 'default' });
+					if (!busy) drawWrite(box, live, view, index, `chapter ${index + 1}`);
 				} else if (!ready) box.append(h('p', { class: 'le-muted' }, 'Not written yet.'));
 			});
 		});
@@ -196,6 +208,7 @@ export function mountExport(root, { ctx, signal, id, home }) {
 		}
 	}
 
+	const deck = createDeckView({ ctx, id, signal, error, body, refresh, act, part, button, field, drawFacts, drawReplaced, drawWrite });
 	const reload = guarded(error, refresh);
 	const offs = [ctx.onNotification(event => { if (event.topic === 'changed' && event.data?.id === id) void reload(); }), ctx.onResync(() => void reload())];
 	signal.addEventListener('abort', () => { for (const off of offs) off(); }, { once: true });

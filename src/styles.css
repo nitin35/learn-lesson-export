@@ -1,4 +1,4 @@
-.le-root { --le-line: var(--border, #8884); --le-dim: var(--muted-foreground, #888); --le-on: #3b82c4; --le-new: #d97a2b; --le-bad: #c2504f; width: 100%; max-width: 740px; margin: 0 auto; padding: 24px 24px 96px; color: var(--foreground, inherit); font-size: 14px; line-height: 1.55; }
+.le-root { --le-line: var(--border, #8884); --le-dim: var(--muted-foreground, #888); --le-on: #338ced; --le-new: #d28e05; --le-bad: #d94a5f; width: 100%; max-width: 740px; margin: 0 auto; padding: 24px 24px 96px; color: var(--foreground, inherit); font-size: 14px; line-height: 1.55; }
 .le-root [hidden] { display: none !important; }
 .le-root h1 { margin: 12px 0 4px; font-size: 24px; font-weight: 650; line-height: 1.25; text-wrap: balance; }
 .le-root h2 { margin: 28px 0 8px; font-size: 15px; font-weight: 600; }
@@ -41,6 +41,7 @@
 .le-root .le-chapter, .le-root .le-outline-view { font-family: var(--font-prose, inherit); font-size: 16px; }
 .le-root .le-chapter { margin-top: 48px; }
 .le-root .le-chapter h2 { margin: 0 0 14px; font-size: 22px; font-weight: 650; line-height: 1.3; text-wrap: balance; }
+.le-root .le-chapter * + h2 { margin-top: 36px; }
 .le-root .le-chapter h3 { margin: 30px 0 8px; font-size: 17px; font-weight: 600; }
 .le-root .le-number { margin-right: 12px; color: var(--le-dim); font-weight: 400; }
 .le-root .le-prose { font-size: 17px; line-height: 1.65; overflow-wrap: anywhere; }
@@ -66,6 +67,27 @@
 .le-root .le-swatch-new { background: var(--le-new); }
 .le-root .le-swatch-bad { background: var(--le-bad); }
 
+.le-root .le-about { margin-top: 8px; }
+.le-root .le-talk .le-label { margin: 12px 0 4px; color: inherit; }
+.le-root .le-minutes { max-width: 120px; }
+.le-root .le-talk > .le-muted { margin-top: 8px; }
+.le-root .le-slides { margin: 10px 0 0; padding: 0; list-style: none; }
+.le-root .le-slides li { margin: 0 0 12px; }
+.le-root .le-slides .le-row { flex-wrap: nowrap; }
+.le-root .le-slides p { margin: 4px 0 0 112px; }
+.le-root .le-kind { flex: 0 0 104px; color: var(--le-dim); font-size: 13px; }
+.le-root .le-frame { width: 100%; aspect-ratio: 16 / 9; border: 1px solid var(--le-line); border-radius: 4px; background: #fff; overflow: hidden; }
+.le-root .le-slide-block { margin: 0 0 44px; }
+.le-root .le-notes { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px 14px; margin: 16px 0 0; font-size: 15.5px; }
+.le-root .le-notes dt { color: var(--le-dim); font-size: 13px; line-height: 1.8; }
+.le-root .le-notes dd { margin: 0; }
+.le-root .le-notes p { margin: 0 0 8px; }
+.le-root .le-faq { margin: 0 0 12px; }
+.le-root .le-faq > :not(summary) { margin: 6px 0 0 18px; }
+.le-root .le-simulator { display: block; width: 100%; height: 620px; border: 1px solid var(--le-line); border-radius: 4px; background: #fff; }
+.le-offstage { position: fixed; left: -12000px; top: 0; width: 1000px; height: 800px; border: 0; }
+@media (max-width: 560px) { .le-root .le-slides .le-row { flex-wrap: wrap; } .le-root .le-slides p { margin-left: 0; } .le-root .le-notes { grid-template-columns: 1fr; gap: 2px; } }
+
 .le-root .le-card { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 8px 14px; margin: 30px 0 22px; padding: 16px 18px; border: 1px solid var(--le-line); border-radius: 8px; }
 .le-root .le-card p, .le-root .le-question p { margin: 0; }
 .le-root .le-card .le-label { padding-top: 2px; }
@@ -77,6 +99,7 @@
 .le-root .le-note-box ul { margin: 6px 0 0; }
 .le-root .le-chapter .le-muted { margin-top: 14px; }
 .le-root .le-chapter li .le-muted, .le-root .le-sources .le-muted { margin: 0; }
+.le-root .le-chapter h2 + .le-muted { margin: 0 0 12px; }
 
 .le-root .le-sources { margin: 4px 0 18px; padding-left: 14px; font-size: 13px; }
 .le-root .le-sources details { margin: 4px 0; }

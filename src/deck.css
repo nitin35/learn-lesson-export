@@ -1,0 +1,85 @@
+/* One slide is 1280 by 720. The same rules draw it in LearnHarness, in the deck and in the presenter pack. */
+.le-slide { --bg: #fff; --ink: #14212b; --dim: #566672; --line: #d3dae0; --on: #257de0; --new: #f2a600; --bad: #c9364f; --two: #f47230; --three: #00b894; --quiet: #b4c0ca;
+	position: relative; box-sizing: border-box; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; width: 1280px; height: 720px; padding: 54px 64px 26px; overflow: hidden; background: var(--bg); color: var(--ink); font: 400 25px/1.35 "LE Plex Sans", "Helvetica Neue", Arial, sans-serif; text-align: left; }
+.le-slide * { box-sizing: border-box; }
+/* A question is dark, so the room can tell at a glance that it is their turn to think. */
+.le-slide.le-problem, .le-slide.le-title { --bg: #11242e; --ink: #f1f5f7; --dim: #a6b6c0; --line: #3c5360; --on: #4a9af0; --new: #f2a600; --bad: #e0607a; --two: #f47230; --three: #14c3a0; --quiet: #5b7380; }
+.le-slide h2 { margin: 0 0 30px; max-width: 1120px; color: inherit; font: 600 42px/1.18 "LE Plex Sans", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.012em; text-transform: none; text-wrap: balance; }
+.le-slide code { font-family: "LE Plex Mono", Menlo, Consolas, monospace; font-size: .92em; }
+.le-slide strong { font-weight: 600; }
+
+.le-content { display: grid; min-height: 0; gap: 30px 56px; }
+.le-wide { grid-template-rows: minmax(0, 1fr) auto; }
+.le-side { grid-template-columns: minmax(0, 1fr) 330px; align-items: center; }
+.le-visual { display: flex; flex-direction: column; justify-content: center; gap: 14px; min-width: 0; min-height: 0; height: 100%; }
+.le-slide ul { margin: 0; padding: 0; list-style: none; }
+.le-slide li { margin: 0; text-wrap: pretty; }
+.le-wide ul { display: grid; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 28px; padding-bottom: 14px; }
+.le-wide li { padding-top: 12px; border-top: 2px solid var(--line); }
+.le-side li + li { margin-top: 18px; padding-top: 18px; border-top: 2px solid var(--line); }
+.le-words ul { align-self: center; max-width: 960px; font-size: 34px; }
+.le-words li + li { margin-top: 22px; padding-top: 22px; border-top: 2px solid var(--line); }
+
+/* The deck's progress, in the same cells its figures use. */
+.le-foot { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 26px; padding-top: 14px; color: var(--dim); font-size: 15px; }
+.le-cells { display: flex; align-items: center; gap: 3px; }
+.le-cells i { width: 11px; height: 8px; border-radius: 1px; box-shadow: inset 0 0 0 1px var(--line); }
+.le-cells i.le-done { background: var(--quiet); box-shadow: none; }
+.le-cells i.le-now { background: var(--on); box-shadow: none; }
+.le-cells b { margin-left: 10px; min-width: 22px; font-weight: 400; text-align: right; font-variant-numeric: tabular-nums; }
+
+.le-title { grid-template-rows: 1fr auto; }
+.le-title .le-opening { align-self: center; }
+.le-title h1 { margin: 0; max-width: 1060px; color: inherit; font: 600 68px/1.08 "LE Plex Sans", "Helvetica Neue", Arial, sans-serif; letter-spacing: -.022em; text-transform: none; text-wrap: balance; }
+.le-title p { margin: 26px 0 0; max-width: 900px; color: var(--dim); font-size: 29px; line-height: 1.35; text-wrap: balance; }
+
+.le-svg { display: block; flex: 0 1 auto; width: 100%; max-height: 100%; min-height: 0; font-family: inherit; overflow: visible; }
+.le-svg text { fill: var(--ink); font-size: 12.5px; dominant-baseline: central; }
+.le-svg .le-note { fill: var(--dim); font-size: 12px; }
+.le-svg .le-value { font-size: 12.5px; }
+.le-svg .le-on-on, .le-svg .le-on-bad { fill: #fff; }
+.le-svg .le-on-new { fill: #14212b; }
+.le-svg .le-halo { paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+.le-svg .le-rule, .le-svg .le-axis { stroke: var(--dim); stroke-width: 1; }
+.le-svg .le-grid { stroke: var(--line); stroke-width: 1; }
+.le-svg .le-limit { stroke: var(--dim); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.le-mark-on, .le-series-1 { fill: var(--on); background: var(--on); }
+.le-mark-new { fill: var(--new); background: var(--new); }
+.le-mark-bad { fill: var(--bad); background: var(--bad); }
+.le-mark-off { fill: none; stroke: var(--line); }
+.le-series-2 { fill: var(--two); background: var(--two); }
+.le-series-3 { fill: var(--three); background: var(--three); }
+.le-svg .le-quiet { fill: var(--quiet); }
+.le-svg .le-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.le-line-1 { stroke: var(--on); } .le-line-2 { stroke: var(--two); } .le-line-3 { stroke: var(--three); }
+.le-svg .le-dot { stroke: var(--bg); stroke-width: 2; }
+.le-svg .le-box:not(.le-mark-on):not(.le-mark-new):not(.le-mark-bad) { fill: var(--bg); stroke: var(--ink); stroke-width: 1.25; }
+.le-svg .le-arrow { fill: none; stroke: var(--dim); stroke-width: 1.5; }
+.le-svg .le-head { fill: var(--dim); }
+.le-svg .le-gap { fill: var(--bg); }
+.le-visual .le-key { display: flex; flex: none; flex-wrap: wrap; gap: 4px 28px; color: var(--ink); font-size: 20px; }
+.le-visual .le-key span { display: inline-flex; align-items: center; gap: 9px; }
+.le-visual .le-key i { width: 16px; height: 16px; border-radius: 3px; }
+
+.le-table { width: 100%; border-collapse: collapse; font-size: 24px; line-height: 1.3; }
+.le-table th, .le-table td { padding: 13px 18px 13px 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; vertical-align: baseline; font-variant-numeric: tabular-nums; }
+.le-table th { border-bottom: 2px solid var(--dim); color: var(--dim); font-size: 20px; font-weight: 600; }
+.le-table .le-num { text-align: right; } .le-table .le-num:not(:last-child) { padding-right: 56px; }
+.le-table .le-hot td { box-shadow: inset 0 -3px var(--new); border-bottom-color: transparent; font-weight: 600; }
+
+.le-code { min-width: 0; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.le-code .le-file { padding: 9px 18px; border-bottom: 1px solid var(--line); color: var(--dim); font-size: 18px; }
+.le-slide .le-code pre { width: auto; margin: 0; padding: 14px 0; background: none; box-shadow: none; color: inherit; font: 400 21px/1.5 "LE Plex Mono", Menlo, Consolas, monospace; white-space: pre; }
+.le-codeline { display: block; min-height: 1.5em; padding: 0 18px; border-left: 5px solid transparent; }
+.le-codeline.le-hot { border-left-color: var(--new); background: color-mix(in srgb, var(--new) 16%, transparent); }
+
+.le-equation { display: grid; justify-items: center; gap: 30px; }
+.le-equation .katex-display { margin: 0; font-size: var(--size, 42px); }
+.le-equation dl { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 44px; margin: 0; font-size: 22px; }
+.le-equation dl div { display: flex; align-items: baseline; gap: 12px; }
+.le-equation dt { margin: 0; font-weight: 400; } .le-equation dd { margin: 0; color: var(--dim); }
+
+.le-sim { display: flex; flex-direction: column; min-height: 0; gap: 10px; }
+.le-sim img { display: block; min-height: 0; max-width: 100%; max-height: 390px; margin: 0 auto; border: 1px solid var(--line); border-radius: 4px; background: #fff; object-fit: contain; }
+.le-sim-title { flex: none; color: var(--dim); font-size: 19px; text-align: center; }
+.le-sim-empty { height: 260px; border: 1px dashed var(--line); border-radius: 4px; }

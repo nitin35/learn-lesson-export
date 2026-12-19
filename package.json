@@ -1,13 +1,18 @@
 {
   "name": "lesson-export",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "private": true,
-  "description": "LearnHarness plugin that turns past lessons into refreshers.",
+  "description": "LearnHarness plugin that turns past lessons into refreshers and presentations.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "devDependencies": {
-    "esbuild": "0.28.2"
+    "@dagrejs/dagre": "3.1.5",
+    "@fontsource/ibm-plex-mono": "5.3.2",
+    "@fontsource/ibm-plex-sans": "5.3.1",
+    "esbuild": "0.28.2",
+    "katex": "0.19.1",
+    "reveal.js": "6.0.2"
   }
 }

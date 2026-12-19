@@ -1,6 +1,6 @@
 # Lesson Export: specification
 
-Status: third draft, 2026-12-13, with your feedback so far. Version 0.1 of the plugin is built and covers the writing part of stage 2 in [section 8](#8-scope-and-order-of-work).
+Status: fourth draft, 2026-12-13, with your feedback so far. Version 0.2 of the plugin is built. It covers the writing part of stage 2 and all of stage 3 in [section 8](#8-scope-and-order-of-work).
 
 Lesson Export is a LearnHarness plugin. You pick topics from your past lessons, choose an output, and it writes one of two things:
 
@@ -18,7 +18,7 @@ Agreed on 2026-12-13:
 | What you select | Topics on a session's plan map, across one or more sessions |
 | Deck format | HTML and PowerPoint, both made from the same deck content |
 | Sources | Technical facts come only from the lesson, the research it used, any note you add, and answers from helper agents. Analogies, stories and worked numbers can be new. |
-| Refresher length | About 1 hour for a full session: 12,000 to 15,000 words for 25 topics, roughly 500 to 600 each. This is a ceiling, not a quota. |
+| Refresher length | About 1 hour for a full session: 12,000 to 15,000 words for 25 topics, at most 600 each, which you confirmed after the first run. This is a ceiling, not a quota. |
 | Voice and slide style | The samples in sections 3 and 4 are the target, guided by three books you enjoy: *Algorithms in a Nutshell* for its visuals, *The C Programming Language* for saying a lot in few words, and *Programming in Lua* for how it raises the difficulty ([writing guide](writing-guide.md#the-style-to-aim-for)) |
 | PowerPoint template | Optional. You can pick a template file from disk; otherwise the deck uses a clean built-in theme. |
 | Workplace and code references | Allowed in presentations, because they ground the audience |
@@ -50,7 +50,7 @@ I read a backup copy of three real sessions. These findings shaped the design.
 **Step 2, choose the output.** Both outputs let you pick the model and add a free-text note, such as "skip the Vivado screens". Both also list the helper agents found in your other plugins, all ticked to begin with. Untick any you don't want; the choice is remembered. A presentation also asks for:
 
 - **Audience**: what they already know, in your words. "Firmware engineers, know AXI basics, never opened Vivado."
-- **Time**: how many minutes you have.
+- **Time**: how many minutes you have, from 10 to 240, questions included.
 - **Goal**: what they should be able to do afterwards.
 - **PowerPoint template** (optional): a file from your disk. You can also add or change it after the deck is written, because it affects only the look.
 
@@ -115,6 +115,8 @@ A light topic may need only two of these. Asking the room to predict before a de
 - A title. Problem slides ask a question; other slides state their point as a short sentence.
 - One main visual that fills most of the slide: a diagram, timeline, table, chart, equation, code excerpt or simulator. It is really drawn on the slide. The samples below only describe it because this document is text.
 - Two to four bullets of at most 10 words each. No bullets if the visual is enough.
+
+The deck also gets a title slide, with the problem that makes the talk worth attending in its notes, and a closing slide that stays up during questions.
 
 **Grounding in your work.** Slides may name your boards, designs, files, settings and past problems where the lesson covers them. A problem slide about a script your team maintains lands better than one about "a kernel". Three limits keep this safe:
 
@@ -239,7 +241,8 @@ Libraries, bundled into the plugin:
 | HTML deck | reveal.js 6.0.2 (MIT) | Mature, with a presenter window. Small enough to put inside one file. |
 | PowerPoint | PptxGenJS 4.0.1 (MIT) | Runs in the browser and writes native text, tables, charts, notes and hidden slides |
 | PowerPoint template | Our own code, using JSZip (MIT) | PptxGenJS can't open an existing file, so its slides are moved into your template afterwards. The library made for this, pptx-automizer, failed the test ([research](research.md#tools)). |
-| Diagrams | Mermaid (MIT) | The lessons already use it |
+| Diagrams | Mermaid (MIT) in refreshers, our own drawing with dagre 3.1.5 (MIT) on slides | The lessons already use Mermaid, and LearnHarness draws it. On slides it would add megabytes to every deck and can't become PowerPoint shapes. |
+| Slide text | IBM Plex Sans and Mono (SIL OFL) | Inside the file, so a deck looks the same on any machine |
 | Equations | KaTeX (MIT) | Same notation as the lessons. Pictures in PowerPoint, so not editable there. |
 
 **Storage.** The plugin keeps each export's sources (selection, fact sheets, outline, text) in its own data folder. Finished files are rendered when you save them and go where you choose. Keeping them out of the data folder stops every automatic LearnHarness backup from carrying copies of your decks. The one exception is your last-used template, which is kept so you don't have to find it again.
@@ -266,10 +269,13 @@ These are stages of building the plugin. Every refresher and deck is written by 
 1. **Technical tests.** Three of five are done. The template test needs a copy of your template and a machine with PowerPoint. The workspace agent test needs a small test plugin installed beside your workspace plugin. Neither blocks the refresher.
 2. **Refresher feature.** Picker, fact sheets, helper agents, outline approval, writing, checks, in-app reading, HTML and Markdown.
    - *Version 0.1, built:* everything up to in-app reading. It writes the first chapter after you approve the outline, and each later one when you ask, so the writing can be judged early and cheaply.
-   - *Still missing:* HTML and Markdown files, the lesson's simulators inside chapters, the small picture on concept cards, and helper agents for the fact checker. An opening and a closing page are part of the first chapter and the "Still to verify" list for now.
+   - *Still missing:* HTML and Markdown files for refreshers, the lesson's simulators inside chapters, the small picture on concept cards, and helper agents for the fact checker. An opening and a closing page are part of the first chapter and the "Still to verify" list for now.
    - *First real run, 2026-12-13:* three AXI topics with Opus at high, three chapters, 15 model calls in about 10 minutes including one requested change. The wording of two figure descriptions had to be fixed. The fact sheet instructions changed after that run.
    - *Version 0.1.1, after your notes on that run:* you would rather read the refresher than the lesson, but it saved words in the wrong places: unclear "its", missing units, unlinked sentences, and a side case that confused. The guide now says to save words by dropping whole points, and the checks look for these faults. A fresh first chapter on the same topics, written without your notes, had none of them. The planner had also copied the guide's sample numbers, so it is now told to make its own.
 3. **HTML presentation feature.** Deck, notes, FAQ, presenter pack.
+   - *Version 0.2, built:* audience, time and goal; an outline with every slide, a proposed split, and real names you can untick; slides drawn as steps, timelines, diagrams, charts, tables, code, equations or simulators; notes; FAQ; the "Before you present" list; changes to one slide or a whole part; and the three files.
+   - *First real run, 2026-12-13:* a 20-minute talk on outstanding reads and IDs with Opus at high. Nine slides and 14 questions took 9 model calls and about 6 minutes. It showed four faults that the sample deck had not: an equation that ran over the title, odd steps on a time axis, a crowded table, and notes that spelled out numbers without units. Changing one slide also let the checks alter its neighbours. All are fixed and have tests.
+   - *Still missing:* the checks can't see a finished slide, so they judge its size from estimates. Look through the deck once before you present it.
 4. **PowerPoint feature.** The same deck content through a second renderer, first with the built-in theme and then with your template.
 
 Not in version 1: LearnHarness's own subagents, web re-checking of facts, opening your code base without a helper agent, building new simulators, PDF files (the browser's print command covers it), voice narration, picking knowledge graph facts, and practice sessions as a source.
