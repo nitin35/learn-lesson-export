@@ -5,7 +5,7 @@ A LearnHarness plugin that turns topics from past lessons into one of two things
 - **A refresher**: a short piece of technical writing that gives you the same knowledge back in a new form. You read it inside LearnHarness.
 - **A presentation**: slides, presenter notes and answers to likely questions, saved as files you can present from without a network.
 
-Version 0.2 covers both. PowerPoint files, and saving refreshers as files, come later. [docs/spec.md](docs/spec.md) has the full plan.
+Version 0.3 covers both, with presentations as HTML and PowerPoint. Using your own PowerPoint template, and saving refreshers as files, come later. [docs/spec.md](docs/spec.md) has the full plan.
 
 ## Making a refresher
 
@@ -23,7 +23,8 @@ Version 0.2 covers both. PowerPoint files, and saving refreshers as files, come 
 4. Read it through. **Ask for a change to this slide** leaves all the other slides as they are. On a slide with a simulator, run the simulator to the moment you want and press **Use this view**.
 5. Go through **Before you present**, which lists unverified claims and real names.
 6. Save the files:
-   - **The deck** is one HTML file. Open it in a browser, press S for the presenter window and F for full screen. Clicking a simulator's picture opens it live.
+   - **The HTML deck** is one file. Open it in a browser, press S for the presenter window and F for full screen. Clicking a simulator's picture opens it live.
+   - **The PowerPoint deck** has the same slides, with text, tables, charts and diagrams you can edit. Equations and simulators are pictures. Each likely question has a hidden slide after the last one. During the show, type its number and press Enter.
    - **The presenter pack** has the run sheet, all notes, the questions and the list of things to check, as HTML or Markdown.
 
 ## Quota and interruptions
@@ -70,7 +71,10 @@ Open LearnHarness and turn on Lesson Export in the plugin settings. Installing a
 | `src/lint.cjs` | Prose checks that code can make: lesson talk, stock phrases, length, invented file names, doubts stated as fact |
 | `src/figures.cjs` | Draws step strips and timelines, and writes Mermaid for flow diagrams |
 | `src/visuals.cjs`, `src/measure.cjs` | Draws everything on slides, and works out whether it can be read from the back of a room |
-| `src/render.cjs` | Builds the deck and the presenter pack |
+| `src/render.cjs` | Builds the HTML deck and the presenter pack |
+| `src/powerpoint.cjs` | Places everything on the PowerPoint slides and packs the file |
+| `src/shapes.cjs`, `src/charts.cjs`, `src/layouts.cjs` | PowerPoint's own markup for shapes, tables, charts, layouts and the theme |
+| `src/type.cjs` | Works out how much room text takes, without a browser |
 | `src/deck-page.js`, `src/sim-bridge.js` | Run inside the saved deck and its simulators |
 | `src/helpers.cjs` | Finds and calls helper agents from other plugins |
 | `src/picker.js`, `src/reader.js`, `src/deck-view.js`, `src/slide-frame.js` | The screens |

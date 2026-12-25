@@ -15,6 +15,7 @@ table.run .n { text-align: right; font-variant-numeric: tabular-nums; white-spac
 .thumb .le-slide { transform: scale(.2375); transform-origin: 0 0; }
 dl.notes { margin: 0; } dl.notes dt { margin-top: 10px; font-size: 14px; font-weight: 600; } dl.notes dt:first-child { margin-top: 0; } dl.notes dd { margin: 0; }
 .faq { margin-bottom: 26px; break-inside: avoid; }
+ul + h3 { margin-top: 20px; }
 .check li { margin-bottom: 10px; }
 @media print { body { padding: 0; font-size: 11pt; } h2 { break-after: avoid; } }
 @media (max-width: 700px) { .page { grid-template-columns: 1fr; } }

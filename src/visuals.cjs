@@ -26,6 +26,15 @@ const wrap = (value, most) => value.split(/\s+/).reduce((lines, word) => {
 	return lines;
 }, []);
 
+/** An arrow's way along the points the layout engine chose, rounded at each bend. `by`: the point it curves around. */
+const route = points => {
+	if (points.length < 3) return points;
+	return [points[0], ...points.slice(1, -1).map((by, index, bends) => {
+		const next = points[index + 2];
+		return index === bends.length - 1 ? { by, x: next.x, y: next.y } : { by, x: (by.x + next.x) / 2, y: (by.y + next.y) / 2 };
+	})];
+};
+
 /** Boxes and arrows, placed by the layout engine Mermaid uses. Drawn here so a slide needs no script. */
 function flow({ caption, boxes, arrows }, space) {
 	const place = direction => {
@@ -44,24 +53,28 @@ function flow({ caption, boxes, arrows }, space) {
 		return { graph, width, height, scale: Math.min(space.width / width, space.height / height, 1.15) };
 	};
 	const { graph, width, height, scale } = ['LR', 'TB'].map(place).sort((a, b) => b.scale - a.scale)[0];
-	const arrow = edge => {
-		const { points, lines, x, y } = graph.edge(edge);
+	return {
+		width, height, scale, space, caption,
+		nodes: graph.nodes().map(id => ({ id, ...graph.node(id) })),
+		edges: graph.edges().map(edge => ({ from: edge.v, to: edge.w, ...graph.edge(edge) })),
+	};
+}
+
+function flowSvg({ width, height, scale, space, caption, nodes, edges }) {
+	const arrow = ({ points, lines, x, y }) => {
 		const gap = Math.max(0, ...lines.map(line => line.length)) * CHAR;
 		const [before, end] = points.slice(-2);
 		const turn = Math.atan2(end.y - before.y, end.x - before.x);
 		const tip = (back, side) => `${round(end.x - back * Math.cos(turn) - side * Math.sin(turn))},${round(end.y - back * Math.sin(turn) + side * Math.cos(turn))}`;
-		const path = points.slice(1, -1).map((point, index) => { const next = points[index + 2]; const last = index === points.length - 3; return `Q${round(point.x)} ${round(point.y)} ${round(last ? next.x : (point.x + next.x) / 2)} ${round(last ? next.y : (point.y + next.y) / 2)}`; }).join('');
-		return { line: `<path d="M${round(points[0].x)} ${round(points[0].y)}${path || `L${round(end.x)} ${round(end.y)}`}" class="le-arrow"/><polygon points="${tip(0, 0)} ${tip(8, 4)} ${tip(8, -4)}" class="le-head"/>`,
+		const [start, ...curve] = route(points);
+		return { line: `<path d="M${round(start.x)} ${round(start.y)}${curve.map(({ by, x: toX, y: toY }) => (by ? `Q${round(by.x)} ${round(by.y)} ${round(toX)} ${round(toY)}` : `L${round(toX)} ${round(toY)}`)).join('')}" class="le-arrow"/><polygon points="${tip(0, 0)} ${tip(8, 4)} ${tip(8, -4)}" class="le-head"/>`,
 			text: lines.length ? `<rect x="${round(x - gap / 2)}" y="${round(y - lines.length * 7.5)}" width="${round(gap)}" height="${lines.length * 15}" class="le-gap"/>${lines.map((line, index) => label(x, y + (index - (lines.length - 1) / 2) * 15, line, 'text-anchor="middle" class="le-note"')).join('')}` : '' };
 	};
-	const edges = graph.edges().map(arrow);
-	const nodes = graph.nodes().map(id => {
-		const { x, y, width: w, height: h, lines, mark } = graph.node(id);
-		return `<rect x="${round(x - w / 2)}" y="${round(y - h / 2)}" width="${round(w)}" height="${h}" rx="4" class="le-box${mark ? ` le-mark-${name[mark]}` : ''}"/>`
-			+ lines.map((line, index) => label(x, y + (index - (lines.length - 1) / 2) * 16, line, `text-anchor="middle" class="le-label${mark ? ` le-on-${name[mark]}` : ''}"`)).join('');
-	});
-	const body = `<g transform="translate(${round((space.width - width * scale) / 2)} 0) scale(${round(scale)})">${edges.map(each => each.line).join('')}${nodes.join('')}${edges.map(each => each.text).join('')}</g>`;
-	return { scale, svg: frame(space.width, height * scale, caption, body) };
+	const drawn = edges.map(arrow);
+	const boxes = nodes.map(({ x, y, width: w, height: h, lines, mark }) => `<rect x="${round(x - w / 2)}" y="${round(y - h / 2)}" width="${round(w)}" height="${h}" rx="4" class="le-box${mark ? ` le-mark-${name[mark]}` : ''}"/>`
+		+ lines.map((line, index) => label(x, y + (index - (lines.length - 1) / 2) * 16, line, `text-anchor="middle" class="le-label${mark ? ` le-on-${name[mark]}` : ''}"`)).join(''));
+	const body = `<g transform="translate(${round((space.width - width * scale) / 2)} 0) scale(${round(scale)})">${drawn.map(each => each.line).join('')}${boxes.join('')}${drawn.map(each => each.text).join('')}</g>`;
+	return frame(space.width, height * scale, caption, body);
 }
 
 /** Beside the bullets or above them, whichever draws it larger. */
@@ -117,7 +130,12 @@ function bars({ caption, unit, categories, series, highlight, limit }, { width }
 		});
 	});
 	body += `<line x1="${left}" y1="${top - 4}" x2="${left}" y2="${bottom - 6}" class="le-axis"/>`;
-	if (limit) body += `<line x1="${round(x(limit.value))}" y1="${top - 6}" x2="${round(x(limit.value))}" y2="${bottom - 6}" class="le-limit"/>${label(x(limit.value), 10, `${limit.label}: ${show(limit.value)}`, 'text-anchor="end" class="le-note"')}`;
+	if (limit) {
+		const text = `${limit.label}: ${show(limit.value)}`;
+		// Left of the line, unless the unit is in the way.
+		const end = Math.min(width, Math.max(x(limit.value), left + (unit.length + text.length + 2) * CHAR));
+		body += `<line x1="${round(x(limit.value))}" y1="${top - 6}" x2="${round(x(limit.value))}" y2="${bottom - 6}" class="le-limit"/>${label(end, 10, text, 'text-anchor="end" class="le-note"')}`;
+	}
 	return frame(width, bottom, caption, body);
 }
 
@@ -153,9 +171,11 @@ function lines({ caption, unit, xLabel, x: points, series, limit }, { width, hei
 const swatches = entries => (entries.length ? `<div class="le-key">${entries.map(([mark, means]) => `<span><i class="${mark}"></i>${escape(means)}</span>`).join('')}</div>` : '');
 const markKey = figure => swatches(figures.key(figure).map(each => [`le-mark-${each.mark}`, each.means]));
 
+/** Amounts line up on the right. Anything wordier reads better from the left. */
+const numericColumns = ({ columns, cells }) => columns.map((_, column) => cells.every(row => /^[<>≤≥~±+\-−]?\s?\d[\d.,]*(?:\s?[\w/%×µ]{1,8})?$/.test(row[column].trim())));
+
 function table({ columns, cells: rows, hotRow }) {
-	// Amounts line up on the right. Anything wordier reads better from the left.
-	const numeric = columns.map((_, column) => rows.every(row => /^[<>≤≥~±+\-−]?\s?\d[\d.,]*(?:\s?[\w/%×µ]{1,8})?$/.test(row[column].trim())));
+	const numeric = numericColumns({ columns, cells: rows });
 	const cell = (tag, value, column) => `<${tag}${numeric[column] ? ' class="le-num"' : ''}>${inline(value)}</${tag}>`;
 	return `<table class="le-table"><thead><tr>${columns.map((value, column) => cell('th', value, column)).join('')}</tr></thead><tbody>${rows.map((row, index) => `<tr${hotRow === index + 1 ? ' class="le-hot"' : ''}>${row.map((value, column) => cell('td', value, column)).join('')}</tr>`).join('')}</tbody></table>`;
 }
@@ -174,24 +194,28 @@ const simulator = ({ sim }, { title = '', view } = {}) => `<div class="le-sim" d
 const tableWidth = ({ columns, cells }) => columns.reduce((sum, title, column) => sum + Math.max(title.length, ...cells.map(row => row[column].length)), 0);
 const longest = text => Math.max(...text.split('\n').map(line => line.length));
 
-/** Returns the markup and whether it wants the slide's full width. `alone`: there are no bullets to make room for. */
-function drawVisual(visual, { alone = false, sims = {} } = {}) {
+/** Whether a visual takes the slide's full width, with the bullets below it, or stands beside them. alone: there are no bullets. */
+function isWide(visual, { alone = false, sims = {} } = {}) {
 	const { kind } = visual;
-	if (kind === 'steps' || kind === 'timeline') return { wide: true, html: figures.draw(visual, WIDE.width, alone ? 260 : 210) + markKey(visual) };
-	if (kind === 'flow') {
-		const { wide, svg } = placeFlow(visual, alone);
-		return { wide, html: svg + (visual.boxes.some(box => box.mark) ? markKey({ ...visual, kind: 'steps' }) : '') };
-	}
-	if (kind === 'chart') {
-		const space = alone ? ALONE : SIDE;
-		const legend = visual.series.length > 1 ? swatches(visual.series.map((each, index) => [`le-series-${index + 1}`, each.name])) : '';
-		return { wide: alone, html: (visual.style === 'line' ? lines : bars)(visual, space) + legend };
-	}
-	if (kind === 'table') return { wide: alone || visual.columns.length > 3 || tableWidth(visual) > 56, html: table(visual) };
-	if (kind === 'code') return { wide: alone || longest(visual.text) > 48, html: code(visual) };
-	if (kind === 'equation') return { wide: true, html: equation(visual, alone) };
-	const shown = sims[visual.sim];
-	return { wide: alone || (shown?.view ? shown.view.width / shown.view.height > 2.6 : false), html: simulator(visual, shown) };
+	if (['steps', 'timeline', 'equation'].includes(kind)) return true;
+	if (kind === 'flow') return placeFlow(visual, alone).wide;
+	if (kind === 'table') return alone || visual.columns.length > 3 || tableWidth(visual) > 56;
+	if (kind === 'code') return alone || longest(visual.text) > 48;
+	const view = sims[visual.sim]?.view;
+	return alone || (view ? view.width / view.height > 2.6 : false);
 }
 
-module.exports = { drawVisual, readable, tableWidth, inline, escape };
+function draw(visual, alone, sims) {
+	const { kind } = visual;
+	if (kind === 'steps' || kind === 'timeline') return figures.draw(visual, WIDE.width, alone ? 260 : 210) + markKey(visual);
+	if (kind === 'flow') return flowSvg(placeFlow(visual, alone)) + (visual.boxes.some(box => box.mark) ? markKey({ ...visual, kind: 'steps' }) : '');
+	if (kind === 'chart') return (visual.style === 'line' ? lines : bars)(visual, alone ? ALONE : SIDE) + (visual.series.length > 1 ? swatches(visual.series.map((each, index) => [`le-series-${index + 1}`, each.name])) : '');
+	if (kind === 'table') return table(visual);
+	if (kind === 'code') return code(visual);
+	if (kind === 'equation') return equation(visual, alone);
+	return simulator(visual, sims[visual.sim]);
+}
+
+const drawVisual = (visual, { alone = false, sims = {} } = {}) => ({ wide: isWide(visual, { alone, sims }), html: draw(visual, alone, sims) });
+
+module.exports = { drawVisual, isWide, flow, route, readable, tableWidth, numericColumns, longest, ticks, show, inline, escape };

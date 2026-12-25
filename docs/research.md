@@ -59,7 +59,7 @@ Versions and licences are from npm on 2026-12-13.
 
 | Tool | Verdict |
 | --- | --- |
-| [PptxGenJS](https://github.com/gitbrent/PptxGenJS) 4.0.1, MIT | **Use.** I built a test file: notes and hidden slides work, but line breaks in notes are lost. Documentation doesn't mention equations. It can't open an existing file or template. No release since June 2025 and 240 open issues, so pin the version. |
+| [PptxGenJS](https://github.com/gitbrent/PptxGenJS) 4.0.1, MIT | **Use.** I built a test file: notes and hidden slides work, but line breaks in notes are lost. Documentation doesn't mention equations. It can't open an existing file or template. No release since June 2025 and 240 open issues, so pin the version. Used only to pack the file, because of the faults listed under [PowerPoint file](#powerpoint-file). |
 | [pptx-automizer](https://github.com/singerla/pptx-automizer) 0.9.4, MIT | **Not chosen.** It is made for filling templates, but needs Node. In my test it carried over slides, charts and notes, but I couldn't get it to attach slides to the template's own layout, and it left behind notes from the template's deleted slides. |
 | [JSZip](https://stuk.github.io/jszip/), MIT or GPLv3 | **Use, with our own code, for templates.** A short prototype attached slides to the right layout in two sample templates, removed the old slides and notes, and fixed the line breaks in notes. Every internal link in both files resolved. I viewed the slides with macOS Quick Look, not PowerPoint. Quick Look shows no PptxGenJS charts, with or without a template, so charts still need a check by eye. |
 | [reveal.js](https://revealjs.com/speaker-view) 6.0.2, MIT | **Use.** About 240 KB for the core script, styles and notes plugin, before a theme. |
@@ -102,3 +102,16 @@ Run on 2026-12-13 in headless Chrome 158 on scratch copies. Not yet tried in Lea
 | Picture of the main figure only | Good for most. The largest canvas or SVG is cropped out. One simulator has no single drawing, so it falls back to the whole picture. Two look nearly empty until they are run. |
 | Notes in PowerPoint | Works after rewriting the notes part of the file. Checked by reading it back with python-pptx: 12 paragraphs where there was 1. |
 | File validity | The notes file and both template files pass the validator from the pptx skill, which looks for faults that PowerPoint refuses. It isn't proof that PowerPoint opens them. It flagged folder entries in the ZIP, which can break opening from cloud storage, so they are now removed. |
+
+### PowerPoint file
+
+Run on 2026-12-25 on a sample deck of 18 slides and 8 questions with every kind of visual, and on decks of random slides at the limits the checks allow.
+
+| Test | Result |
+| --- | --- |
+| PptxGenJS faults found on the way | It ignores a position given to text in a layout's box. It writes a second set of paragraph settings when fonts mix in one paragraph, which is invalid. It repeats shape numbers, centres titles, and uses Office's own colours. It also keeps counting charts from one file to the next in the same session, so the second file's charts have other names. The plugin writes these parts itself and reads each chart's name from its slide. |
+| File validity | Both decks pass the validator from the pptx skill. python-pptx opens the sample, and the workbook behind each chart holds the numbers the chart shows. |
+| Look | Checked slide by slide in LibreOffice 26.8.4. Lines broke where the plugin had worked out they would, including titles full of wide capitals. LibreOffice reverses the legend of a chart with two sets of bars, and drops the footer's look when a layout leaves the footer empty. |
+| Room | About 157,000 random slides at the limits: nothing left the slide or touched the title, the bullets or the footer. |
+| Saving from LearnHarness | Works in Chrome with a scratch copy of the app: about half a second for the sample, 200 KB. Equations come out sharp, with their own fonts. |
+| Not tested | PowerPoint itself, Keynote and Google Slides. |

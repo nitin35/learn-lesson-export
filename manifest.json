@@ -3,7 +3,7 @@
   "id": "lesson-export",
   "name": "Lesson Export",
   "icon": "book-open-text",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "minAppVersion": "0.8.0",
   "description": "Turn topics from past lessons into a refresher or a presentation. Writing uses the model you choose and counts towards your quota.",
   "main": "main.js",

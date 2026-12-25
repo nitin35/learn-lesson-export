@@ -1,6 +1,6 @@
 # Lesson Export: specification
 
-Status: fourth draft, 2026-12-13, with your feedback so far. Version 0.2 of the plugin is built. It covers the writing part of stage 2 and all of stage 3 in [section 8](#8-scope-and-order-of-work).
+Status: fifth draft, 2026-12-25, with your feedback so far. Version 0.3 of the plugin is built. It covers the writing part of stage 2, all of stage 3, and PowerPoint files with the built-in look from stage 4 in [section 8](#8-scope-and-order-of-work).
 
 Lesson Export is a LearnHarness plugin. You pick topics from your past lessons, choose an output, and it writes one of two things:
 
@@ -142,7 +142,7 @@ The deck also gets a title slide, with the problem that makes the talk worth att
 | File | Contents |
 | --- | --- |
 | HTML deck | One offline file with live simulators and a separate presenter window showing the current and next slide, notes and timer |
-| PowerPoint deck | Editable text, tables and charts, with notes in the notes pane. Simulators become a still picture plus steps. FAQ answers sit on hidden slides at the end. Uses your template if you chose one. |
+| PowerPoint deck | Editable text, tables, charts and diagrams, with notes in the notes pane. Equations are pictures. Simulators become a still picture plus steps. Each FAQ answer sits on a hidden slide after the last one. Uses your template if you chose one. |
 | Presenter pack | Run sheet, all notes, FAQ and the pre-talk checklist, as HTML and Markdown |
 
 **Simulators on slides.** Most of the lesson's simulators are too tall for a slide. Shrunk to fit, the text in 10 of the 12 would be under 8 pixels high. So:
@@ -239,8 +239,9 @@ Libraries, bundled into the plugin:
 | Job | Choice | Why |
 | --- | --- | --- |
 | HTML deck | reveal.js 6.0.2 (MIT) | Mature, with a presenter window. Small enough to put inside one file. |
-| PowerPoint | PptxGenJS 4.0.1 (MIT) | Runs in the browser and writes native text, tables, charts, notes and hidden slides |
-| PowerPoint template | Our own code, using JSZip (MIT) | PptxGenJS can't open an existing file, so its slides are moved into your template afterwards. The library made for this, pptx-automizer, failed the test ([research](research.md#tools)). |
+| PowerPoint file | PptxGenJS 4.0.1 (MIT) | Packs the file: its parts, the notes pages, pictures, sections, hidden slides and the workbook behind each chart |
+| What is on the PowerPoint slides | Our own code, put in place with JSZip 3.10.1 (MIT) | Text, tables, charts, diagrams, layouts and theme. PptxGenJS can't do these well enough: it ignores where a layout's box should move to, breaks a paragraph that mixes fonts, and can't group shapes or attach arrows to boxes. |
+| PowerPoint template | Our own code, using JSZip | PptxGenJS can't open an existing file, so its slides are moved into your template afterwards. The library made for this, pptx-automizer, failed the test ([research](research.md#tools)). |
 | Diagrams | Mermaid (MIT) in refreshers, our own drawing with dagre 3.1.5 (MIT) on slides | The lessons already use Mermaid, and LearnHarness draws it. On slides it would add megabytes to every deck and can't become PowerPoint shapes. |
 | Slide text | IBM Plex Sans and Mono (SIL OFL) | Inside the file, so a deck looks the same on any machine |
 | Equations | KaTeX (MIT) | Same notation as the lessons. Pictures in PowerPoint, so not editable there. |
@@ -277,6 +278,9 @@ These are stages of building the plugin. Every refresher and deck is written by 
    - *First real run, 2026-12-13:* a 20-minute talk on outstanding reads and IDs with Opus at high. Nine slides and 14 questions took 9 model calls and about 6 minutes. It showed four faults that the sample deck had not: an equation that ran over the title, odd steps on a time axis, a crowded table, and notes that spelled out numbers without units. Changing one slide also let the checks alter its neighbours. All are fixed and have tests.
    - *Still missing:* the checks can't see a finished slide, so they judge its size from estimates. Look through the deck once before you present it.
 4. **PowerPoint feature.** The same deck content through a second renderer, first with the built-in theme and then with your template.
+   - *Version 0.3, built:* the built-in look. The deck has its own theme and a layout for each kind of slide, so changing a colour, a font or a layout in PowerPoint changes every slide. Steps, timelines and diagrams are grouped shapes, and a straight arrow stays attached when you move its box. Charts open their numbers with "Edit Data". Parts of the talk are sections.
+   - *How sizes are decided:* PowerPoint needs fixed positions, so the plugin works out where lines break from Arial's letter widths. Titles, bullets and tables that are too long for their place get a smaller size. Tests build thousands of slides at the limits the checks allow and look for anything that leaves the slide or touches its neighbour.
+   - *Still missing:* your template. It needs a copy of the real one. The file has also not been opened in PowerPoint yet.
 
 Not in version 1: LearnHarness's own subagents, web re-checking of facts, opening your code base without a helper agent, building new simulators, PDF files (the browser's print command covers it), voice narration, picking knowledge graph facts, and practice sessions as a source.
 

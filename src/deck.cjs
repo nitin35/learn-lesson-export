@@ -6,6 +6,7 @@ const { validateCheck } = require('./results.cjs');
 const { textProblems } = require('./lint.cjs');
 const { mediaOf } = require('./collect.cjs');
 const { topicFacts, allFacts } = require('./facts.cjs');
+const { plainText } = require('./type.cjs');
 
 // A presenter may ask the room for a guess, and may say "in the simulator". Only a past lesson stays out.
 const TALK = [/\b(?:the|this|that|our|last|previous|earlier) (?:lesson|quiz|teacher|tutor)\b/i, /\bresolving\b[^.]{0,30}\bprediction/i];
@@ -76,19 +77,27 @@ function changes(before, after) {
 	return blocks(after).flatMap((each, index) => (old.has(each) ? [] : [index + 1]));
 }
 
+const DRAWN = ['steps', 'timeline', 'flow', 'chart'];
+const PLAIN = new Set(['label', 'note', 'means', 'name', 'unit', 'xLabel', 'highlight', 'categories', 'values']);
+/** A drawing's labels are set as they are, so the marks for code and bold would show up as characters. */
+const unmarked = (value, key) => (typeof value === 'string' ? (PLAIN.has(key) ? plainText(value) : value) : Array.isArray(value) ? value.map(each => unmarked(each, key)) : value && typeof value === 'object' ? Object.fromEntries(Object.entries(value).map(([name, each]) => [name, unmarked(each, name)])) : value);
+
 /** The finished deck in order: title, every written slide, closing. Each entry has its number, notes and minutes. */
 function sequence(record) {
 	const { plan, chapters } = record;
 	const ending = chapters[plan.chapters.length]?.content;
 	const list = [{ type: 'title', title: plan.title, subtitle: plan.subtitle, minutes: EDGE_MINUTES, notes: { say: ending?.opening.say ?? '' } }];
 	plan.chapters.forEach((part, at) => {
-		for (const [position, slide] of (chapters[at]?.content?.slides ?? []).entries()) list.push({ type: 'slide', ...slide, part: part.title, piece: at, position });
+		for (const [position, slide] of (chapters[at]?.content?.slides ?? []).entries()) list.push({ type: 'slide', ...slide, ...(DRAWN.includes(slide.visual?.kind) ? { visual: unmarked(slide.visual) } : {}), part: part.title, piece: at, position });
 	});
 	if (ending) list.push({ type: 'closing', title: ending.closing.title, points: ending.closing.points, minutes: EDGE_MINUTES, notes: { say: ending.closing.say } });
 	return list.map((each, index) => ({ ...each, number: index + 1 }));
 }
 const noteParts = notes => NOTES.filter(([key]) => notes[key]?.trim()).map(([key, title]) => ({ title, text: notes[key].trim() }));
 const faqOf = record => record.chapters[record.plan.chapters.length]?.content?.faq ?? [];
+
+/** Where facts come from, for a reader: the topics' titles and the helper agents' names. */
+const sourceTitles = (record, ids) => [...new Set(ids.map(id => record.topics.find(topic => topic.id === id.split('.')[0])?.title ?? record.found.find(each => each.id === id)?.helper).filter(Boolean))].join('; ');
 
 /** What to check before standing up: unverified claims, and real names that may have changed since. */
 function checklist(record) {
@@ -159,4 +168,4 @@ function createDeck(guide) {
 	};
 }
 
-module.exports = { createDeck, sequence, noteParts, faqOf, checklist, lintDeck, merge, changes, plain };
+module.exports = { createDeck, sequence, noteParts, faqOf, sourceTitles, checklist, lintDeck, merge, changes, plain };

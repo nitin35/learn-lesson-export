@@ -6,6 +6,7 @@ const { listTopics } = require('./collect.cjs');
 const helpers = require('./helpers.cjs');
 const figures = require('./figures.cjs');
 const render = require('./render.cjs');
+const { powerpointFile, equationsOf } = require('./powerpoint.cjs');
 const { checklist, faqOf, noteParts } = require('./deck.cjs');
 const assets = require('./assets.cjs');
 
@@ -14,6 +15,11 @@ const string = (value, label) => { if (typeof value !== 'string') throw new Erro
 const strings = (value, label) => { if (!Array.isArray(value) || value.some(each => typeof each !== 'string')) throw new Error(`${label} is missing.`); return value; };
 const PNG = /^data:image\/png;base64,[A-Za-z0-9+/]+=*$/;
 const PNG_LIMIT = 6_000_000;
+const picture = value => {
+	const { png, width, height } = value ?? {};
+	if (typeof png !== 'string' || png.length > PNG_LIMIT || !PNG.test(png) || !(width > 0) || !(height > 0)) throw new Error('That picture can\'t be used.');
+	return { png, width, height };
+};
 const index = value => { if (!Number.isSafeInteger(value) || value < 0) throw new Error('That chapter number is not valid.'); return value; };
 
 exports.activate = ctx => {
@@ -109,18 +115,19 @@ exports.activate = ctx => {
 		saveView(input) {
 			const record = deckOf(input.id);
 			simulatorOf(record, input.sim);
-			const { png, width, height } = input.view ?? {};
-			if (typeof png !== 'string' || png.length > PNG_LIMIT || !PNG.test(png) || !(width > 0) || !(height > 0)) throw new Error('That picture can\'t be used.');
-			store.saveView(record.id, input.sim, { png, width, height });
+			store.saveView(record.id, input.sim, picture(input.view));
 			return null;
 		},
-		file(input) {
+		/** Equations the window has to draw as pictures before it asks for the PowerPoint file. */
+		equations: input => equationsOf(deckOf(input.id)),
+		async file(input) {
 			const record = deckOf(input.id);
 			const views = store.views(record.id);
 			const name = render.fileName(record.plan.title);
 			if (input.file === 'deck') return { name: `${name}.html`, type: 'text/html', text: render.deckFile(record, views, assets) };
 			if (input.file === 'pack') return { name: `${name}-presenter-pack.html`, type: 'text/html', text: render.packHtml(record, views, assets) };
 			if (input.file === 'pack-markdown') return { name: `${name}-presenter-pack.md`, type: 'text/markdown', text: render.packMarkdown(record) };
+			if (input.file === 'powerpoint') return { name: `${name}.pptx`, type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation', base64: await powerpointFile(record, views, Object.fromEntries(Object.entries(input.pictures ?? {}).map(([number, each]) => [number, picture(each)]))) };
 			throw new Error('There is no such file.');
 		},
 	};

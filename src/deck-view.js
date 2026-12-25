@@ -1,5 +1,5 @@
 import { h, guarded, named, plural, scope } from './dom.js';
-import { firstPicture, mountSlide, simulatorFrame } from './slide-frame.js';
+import { firstPicture, mountSlide, pictureOf, simulatorFrame } from './slide-frame.js';
 
 const SHOWS = { steps: 'A step-by-step figure', timeline: 'A timeline', flow: 'A diagram', chart: 'A chart', table: 'A table', code: 'Code', equation: 'An equation', simulator: 'A simulator' };
 const KIND = { problem: 'Problem', concept: 'Concept', demonstration: 'Demonstration' };
@@ -127,8 +127,12 @@ export function createDeckView({ ctx, id, signal, error, body, refresh, act, par
 	}
 
 	const save = file => async () => {
-		const { name, type, text } = await ctx.call('file', { id, file });
-		const link = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name });
+		// PowerPoint can't draw our equations, so they go into the file as pictures taken here.
+		const pictures = {};
+		if (file === 'powerpoint') for (const { number, html } of await ctx.call('equations', { id })) pictures[number] = await pictureOf(ctx, html);
+		const { name, type, text, base64 } = await ctx.call('file', { id, file, pictures });
+		const content = base64 === undefined ? text : Uint8Array.from(atob(base64), char => char.charCodeAt(0));
+		const link = h('a', { href: URL.createObjectURL(new Blob([content], { type })), download: name });
 		link.click();
 		URL.revokeObjectURL(link.href);
 	};
@@ -195,10 +199,17 @@ export function createDeckView({ ctx, id, signal, error, body, refresh, act, par
 			place.append(h('p', {}, missing ? `The slides so far take ${total} minutes.` : `The slides take ${total} of your ${view.brief.minutes} minutes, which leaves ${Math.max(0, view.brief.minutes - total)} for questions.`));
 			if (claims.length) place.append(h('p', {}, 'Still unverified. Check each one or drop it:'), h('ul', {}, ...claims.map(each => h('li', {}, `${each.claim} `, h('span', { class: 'le-muted' }, `${each.check} (${each.where.join(', ')})`)))));
 			if (references.length) place.append(h('p', {}, 'Real names in the talk. Make sure they are still right:'), h('ul', {}, ...references.map(each => h('li', {}, h('strong', {}, each.name), ' ', h('span', { class: 'le-muted' }, `${each.checked ? `checked by ${each.checked.by} on ${new Date(each.checked.at).toLocaleDateString()}` : 'not checked'} (${each.where.join(', ')})`)))));
-			const row = h('div', { class: 'le-row' });
-			place.append(h('h2', {}, 'Save'), h('p', { class: 'le-muted' }, missing ? 'You can save now, but the files will hold only what is written so far.' : 'The deck is one HTML file that works without a network. The presenter pack has the run sheet, all notes, the questions and the list above.'), row,
-				h('p', { class: 'le-muted' }, 'Open the deck in a browser and press S for your presenter window.'));
-			for (const [label, file, variant] of [['Save the deck', 'deck', 'default'], ['Save the presenter pack', 'pack', 'outline'], ['Presenter pack as Markdown', 'pack-markdown', 'ghost']]) button(row, live, label, guarded(error, save(file)), { variant, size: 'default' });
+			const files = [
+				['deck', 'Save as HTML', 'default', 'One file that works without a network. Simulators run live. Open it in a browser and press S for your presenter window.'],
+				['powerpoint', 'Save as PowerPoint', 'outline', 'Text, tables, charts and diagrams can be edited. Equations and simulators are pictures. The questions are hidden slides at the end.'],
+				['pack', 'Save the presenter pack', 'outline', 'The run sheet, all notes, the questions and the list above, to print or keep beside you.'],
+				['pack-markdown', 'Presenter pack as Markdown', 'ghost'],
+			];
+			place.append(h('h2', {}, 'Save'), ...(missing ? [h('p', { class: 'le-muted' }, 'You can save now, but the files will hold only what is written so far.')] : []), h('ul', { class: 'le-files' }, ...files.map(([file, label, variant, about]) => {
+				const spot = h('div');
+				button(spot, live, label, guarded(error, save(file)), { variant, size: 'default' });
+				return h('li', {}, spot, about && h('p', { class: 'le-muted' }, about));
+			})));
 		});
 	}
 
